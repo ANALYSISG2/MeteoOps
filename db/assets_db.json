@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "updated": "2026-11-13",
+  "process": [
+    "1. Identificazione: elenco delle varianti del nome (grafia, trattino, spazio, marchio, prefisso del costruttore, nome precedente) e dei velivoli fratelli che NON vanno fusi (altra versione = altro record).",
+    "2. Costruttore: individuare il costruttore attuale e quello originale (acquisizioni) e il suo sito ufficiale.",
+    "3. Fonti primarie: pagina prodotto e schede tecniche del costruttore (PDF, tutte le versioni), manuali ufficiali; comunicati stampa del costruttore (condizioni dimostrate).",
+    "4. Fonti di settore: stampa tecnica e repertori, solo per identificazione e per confermare i dati del costruttore; mai per inventare limiti.",
+    "5. Compilazione: per ogni parametro si registra valore, citazione grezza, base (published / demonstrated / assumed / generic), livello A-D e fonte. Se nessuna fonte riporta il dato, il campo resta generico (D) o vuoto, mai plausibile ma inventato.",
+    "6. Controllo: conversione delle unità, arrotondamento per difetto, data di consultazione; validazione automatica dello schema prima di inserire il record nell'app."
+  ],
+  "tiers": {
+    "A": "costruttore o documento ufficiale (limite pubblicato)",
+    "B": "stampa tecnica o aggregatore che riporta dati del costruttore",
+    "C": "indicazione indiretta (condizione dimostrata dal costruttore o fonte non ufficiale), adottata solo per essere più prudenti",
+    "D": "non verificato (generico o assunto)"
+  },
+  "assets": [
+    {
+      "id": "jump20",
+      "cat": "UAV",
+      "name": "JUMP 20",
+      "maker": {
+        "it": "AeroVironment (AV), Arlington, Virginia; sviluppato da Arcturus UAV, acquisita da AV nel febbraio 2021",
+        "en": "AeroVironment (AV), Arlington, Virginia; developed by Arcturus UAV, acquired by AV in February 2021"
+      },
+      "aliases": [
+        "JUMP 20",
+        "JUMP® 20",
+        "JUMP-20",
+        "JUMP20",
+        "Jump 20",
+        "AV JUMP 20",
+        "AeroVironment JUMP 20",
+        "Arcturus JUMP 20",
+        "Arcturus UAV JUMP 20",
+        "JUMP 20 VTOL",
+        "VTOL JUMP 20"
+      ],
+      "not_same_as": [
+        {
+          "name": "JUMP 20-X",
+          "why": "versione navale con motore a combustibile pesante e atterraggio su navi in movimento",
+          "url": "https://avinc.com/images/uploads/product_docs/Jump20X_Datasheet_v08.pdf"
+        },
+        {
+          "name": "T-20",
+          "why": "versione lanciata a catapulta con atterraggio su pattini, non VTOL",
+          "url": "https://www.avinc.com/images/uploads/product_docs/T20_Datasheet_07122021.pdf"
+        }
+      ],
+      "variants_not_matched": [
+        "JUMP2 (non esiste un prodotto con questo nome: probabile refuso di JUMP 20)"
+      ],
+      "sources": [
+        {
+          "id": "ds",
+          "t": "A",
+          "kind": "manufacturer_datasheet",
+          "label": {
+            "it": "AeroVironment – scheda JUMP 20 (v02, aprile 2025)",
+            "en": "AeroVironment – JUMP 20 datasheet (v02, April 2025)"
+          },
+          "url": "https://avinc.com/images/uploads/product_docs/Jump20_Datasheet_v02.pdf",
+          "retrieved": "2026-11-13",
+          "finding": {
+            "it": "velocità 50 kt, quota operativa 17.000 ft DA; nessun limite di vento, raffica, temperatura, pioggia o ghiaccio"
+          }
+        },
+        {
+          "id": "ds2",
+          "t": "A",
+          "kind": "manufacturer_datasheet",
+          "label": {
+            "it": "AeroVironment – scheda JUMP 20 versione terrestre (ottobre 2024)",
+            "en": "AeroVironment – JUMP 20 land version datasheet (October 2024)"
+          },
+          "url": "https://www.avinc.com/images/uploads/product_docs/Jump20_Datasheet_Land_13_241008.pdf",
+          "retrieved": "2026-11-13",
+          "finding": {
+            "it": "stesse specifiche; nessun limite meteo"
+          }
+        },
+        {
+          "id": "page",
+          "t": "A",
+          "kind": "manufacturer_page",
+          "label": {
+            "it": "AeroVironment – pagina prodotto JUMP 20",
+            "en": "AeroVironment – JUMP 20 product page"
+          },
+          "url": "https://www.avinc.com/solution/jump-20/",
+          "retrieved": "2026-11-13",
+          "finding": {
+            "it": "autonomia 13+ h, MTOW 97,5 kg; nessun limite meteo"
+          }
+        },
+        {
+          "id": "pr25",
+          "t": "A",
+          "kind": "manufacturer_press",
+          "label": {
+            "it": "AeroVironment – comunicato del 12 giugno 2025 (4th Fleet, Operation Southern Spear)",
+            "en": "AeroVironment – press release of 12 June 2025 (4th Fleet, Operation Southern Spear)"
+          },
+          "url": "https://www.avinc.com/2025/06/12/avs-jump-20-medium-uas-supports-u-s-navys-4th-fleet-during-operation-southern-spear/",
+          "retrieved": "2026-11-13",
+          "finding": {
+            "it": "lancio e recupero autonomi da nave in movimento con mare 5 e vento superiore a 20 kt"
+          }
+        },
+        {
+          "id": "pr24",
+          "t": "A",
+          "kind": "manufacturer_press",
+          "label": {
+            "it": "AeroVironment – comunicato del 15 ottobre 2024 (NATO REPMUS)",
+            "en": "AeroVironment – press release of 15 October 2024 (NATO REPMUS)"
+          },
+          "url": "https://www.avinc.com/2024/10/15/av-showcases-jump-20s-advanced-maritime-capabilities-at-nato-repmus-demonstration/",
+          "retrieved": "2026-11-13",
+          "finding": {
+            "it": "stessa dimostrazione: mare 5, vento oltre 20 kt"
+          }
+        }
+      ],
+      "checked_no_limits": [
+        "https://designation-systems.net/dusrm/app4/jump-20.html",
+        "https://www.naval-technology.com/projects/jump-20-vtol-unmanned-aerial-vehicle/",
+        "https://armyrecognition.com/archives/archives-aerospace-defense/2024/wds-2024-us-company-aerovironment-showcases-jump-20-vtol-uas",
+        "https://en.wikipedia.org/wiki/AeroVironment_T-20"
+      ],
+      "limits": {
+        "da": {
+          "v": 5180,
+          "ft": 17000,
+          "raw": "OPERATING ALTITUDE 17,000 ft DA",
+          "basis": "published",
+          "t": "A",
+          "src": [
+            "ds",
+            "ds2"
+          ]
+        },
+        "wind": {
+          "v": 37,
+          "kt": 20,
+          "raw": "winds exceeding 20 knots (autonomous ship launch and recovery, sea state 5)",
+          "basis": "demonstrated",
+          "t": "C",
+          "src": [
+            "pr25",
+            "pr24"
+          ]
+        },
+        "gust": {
+          "v": 37,
+          "raw": "uguale al vento: assunzione prudente",
+          "basis": "assumed",
+          "t": "D",
+          "src": []
+        },
+        "rain": {
+          "v": 2,
+          "raw": "valore generico per UAV di gruppo 3",
+          "basis": "generic",
+          "t": "D",
+          "src": []
+        },
+        "vis": {
+          "v": 2000,
+          "raw": "valore generico UAV",
+          "basis": "generic",
+          "t": "D",
+          "src": []
+        },
+        "ceil": {
+          "v": 150,
+          "raw": "valore generico UAV",
+          "basis": "generic",
+          "t": "D",
+          "src": []
+        }
+      },
+      "not_published": [
+        "tmin",
+        "tmax"
+      ],
+      "note": {
+        "it": "Costruttore AeroVironment (già Arcturus UAV). Né la pagina del prodotto né le schede tecniche riportano limiti di vento, raffica, temperatura o pioggia: c'è solo la quota operativa di 17.000 ft DA (5180 m). Il vento di 37 km/h (20 kt) non è un limite pubblicato: è la condizione in cui AV dichiara lancio e recupero autonomi da nave con mare 5 (comunicati 2024 e 2025), adottata per prudenza. Raffica uguale al vento, pioggia, visibilità e base nubi sono generici non verificati. Temperature non pubblicate. JUMP 20-X (navale) e T-20 (catapulta) sono velivoli diversi: da ricercare a parte.",
+        "en": "Manufacturer AeroVironment (formerly Arcturus UAV). Neither the product page nor the datasheets give wind, gust, temperature or rain limits: only the operating altitude of 17,000 ft DA (5180 m). The 37 km/h (20 kt) wind is not a published limit: it is the condition in which AV states autonomous ship launch and recovery in sea state 5 (2024 and 2025 press releases), adopted as a precaution. Gust equal to wind, rain, visibility and cloud base are generic and unverified. Temperatures are not published. JUMP 20-X (naval) and T-20 (catapult) are different aircraft: to be researched separately."
+      }
+    }
+  ]
+}

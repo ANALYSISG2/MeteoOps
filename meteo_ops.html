@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteo Ops – Impatto del meteo sulle operazioni</title>
+<style>
+:root{--bg:#f1f4f8;--card:#fff;--fg:#1b2531;--muted:#566677;--line:#d5dce5;--accent:#1f4e79;--accent-fg:#fff;
+--g:#1e6b2a;--gbg:#dcefde;--y:#7a5200;--ybg:#fff0c2;--r:#a31f17;--rbg:#f9d9d6;--n:#4a5663;--nbg:#e3e8ed;
+--cg:#3fa34d;--cy:#e8b923;--cr:#c8372d;--cn:#aab4bf;--input:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10161d;--card:#18212b;--fg:#e6ecf2;--muted:#9aa9b8;--line:#2b3946;--accent:#5aa0dc;--accent-fg:#0b1218;
+--g:#8fd39a;--gbg:#18331e;--y:#f0cf73;--ybg:#3a2e0a;--r:#f19a93;--rbg:#3d1714;--n:#b8c3ce;--nbg:#26313c;--input:#101820}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 2px}
+h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+label{display:block;font-weight:600;font-size:13px;margin:0 0 3px}
+input,select,button,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--input);color:var(--fg)}
+.jsbanner{background:var(--ybg);color:var(--y);border:2px solid var(--y);border-radius:8px;padding:10px 12px;margin:10px 14px;font-size:14px}
+.addbox{margin-top:10px;padding:12px;border:1px dashed var(--accent);border-radius:8px}
+.addbox h3{font-size:14px;margin:0 0 8px}
+.pr{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0;font-size:13px}
+.pr input{width:auto;flex:none;margin-top:3px}
+.pr .small{display:block}
+.addbox .grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+button.sm{width:auto;padding:3px 8px;font-size:12px;margin-left:6px}
+.lim input.nm{min-width:150px;width:150px}
+h3.sec{font-size:14px;margin:16px 0 6px}
+button{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700;cursor:pointer}
+button.sec{background:transparent;color:var(--accent);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.row>*{flex:1 1 150px}
+.msg{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
+.msg.err{color:var(--r);font-weight:600}
+.verdict{border-radius:10px;padding:14px;border:2px solid}
+.verdict.s0{background:var(--gbg);color:var(--g);border-color:var(--g)}
+.verdict.s1{background:var(--ybg);color:var(--y);border-color:var(--y)}
+.verdict.s2{background:var(--rbg);color:var(--r);border-color:var(--r)}
+.verdict.sn{background:var(--nbg);color:var(--n);border-color:var(--n)}
+.verdict .big{font-size:20px;font-weight:800}
+.verdict p{margin:6px 0 0;color:var(--fg)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:700;position:sticky;top:0;background:var(--card)}
+.tw{overflow-x:auto}
+.badge{display:inline-block;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:700}
+.b0{background:var(--gbg);color:var(--g)}.b1{background:var(--ybg);color:var(--y)}.b2{background:var(--rbg);color:var(--r)}.bn{background:var(--nbg);color:var(--n)}
+details{margin:0 0 12px}
+details>summary{cursor:pointer;font-weight:700;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+details[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+details>.in{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:14px}
+.matrix{display:grid;font-size:11px;gap:1px;align-items:center;min-width:max-content}
+.matrix .lab{position:sticky;left:0;background:var(--card);padding:1px 6px 1px 0;white-space:nowrap;cursor:pointer;z-index:1;width:150px;overflow:hidden;text-overflow:ellipsis}
+.matrix .lab.sel{font-weight:800;color:var(--accent)}
+.matrix .cat{grid-column:1/-1;font-weight:700;color:var(--muted);padding-top:4px}
+.matrix .c{height:14px;border-radius:2px}
+.matrix .c.s0{background:var(--cg)}.matrix .c.s1{background:repeating-linear-gradient(45deg,var(--cy),var(--cy) 3px,#f6d96b 3px,#f6d96b 6px)}.matrix .c.s2{background:var(--cr)}.matrix .c.sn{background:var(--cn)}
+.matrix .c.win{outline:2px solid var(--fg);outline-offset:-1px}
+.matrix .hh{font-size:10px;color:var(--muted);overflow:visible;white-space:nowrap}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:4px}
+.small{font-size:12px;color:var(--muted)}
+.warn{background:var(--ybg);color:var(--y);border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0 0}
+ul.wins{margin:4px 0 0;padding-left:18px}
+.lim input{padding:4px 6px;font-size:13px;min-width:62px}
+.lim td,.lim th{white-space:nowrap}
+.gen{color:var(--y)}
+.cell{display:flex;align-items:center;gap:4px}
+.tier{display:inline-block;font-size:10px;font-weight:700;line-height:14px;min-width:14px;text-align:center;padding:0 3px;border:1px solid currentColor;border-radius:3px;vertical-align:middle}
+.tA,.tB{color:var(--g)}.tC{color:var(--y)}.tD{color:var(--muted)}.tU{color:var(--accent)}
+.srcitem{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.srcitem a{color:var(--accent)}
+@media print{.noprint{display:none!important}body{background:#fff}.card,details>.in{border:1px solid #999}}
+</style>
+</head>
+<body>
+<div id="jsBanner" class="jsbanner" role="alert"><b id="jsLead">Il programma non è partito.</b> Se il menu «Asset operativo» è vuoto, il visualizzatore in cui hai aperto questo file non esegue JavaScript (le anteprime di File e dei messaggi spesso non lo fanno). Aprilo con un vero browser: da computer funziona; su iPhone serve un’app che apra i file HTML in un browser. <span id="jsErr"></span></div>
+<script>
+window.__fail=function(m){try{window.__jsErr=1;var b=document.getElementById('jsBanner'),l=document.getElementById('jsLead'),e=document.getElementById('jsErr');if(b)b.style.display='block';if(l)l.textContent='Errore nel programma.';if(e)e.textContent=' Dettaglio: '+m;}catch(x){}};
+window.addEventListener('error',function(ev){window.__fail((ev&&ev.message)||'errore sconosciuto');});
+window.addEventListener('unhandledrejection',function(ev){window.__fail(String(ev&&ev.reason&&ev.reason.message||ev&&ev.reason||'errore asincrono'));});
+</script>
+<div class="wrap">
+<h1>🌦️ Meteo Ops – impatto del meteo sulle operazioni</h1>
+<p class="sub">Confronta le previsioni meteo (modello numerico + ensemble) con i limiti operativi degli asset, su una finestra temporale scelta. <b>Supporto decisionale: non sostituisce il servizio meteorologico ufficiale.</b></p>
+
+<div class="card noprint">
+  <h2>1. Missione</h2>
+  <div class="grid">
+    <div style="grid-column:1/-1">
+      <label for="loc">Località, coordinate (decimali, gradi-primi-secondi) o MGRS</label>
+      <input id="loc" type="text" value="Firenze" placeholder='Es. Firenze · 43.7695, 11.2558 · 43°46′10″N 11°15′20″E · 32TPP8155748745' autocomplete="off">
+      <select id="geoList" style="display:none;margin-top:6px" aria-label="Risultati geocoding"></select>
+    </div>
+    <div style="grid-column:1/-1">
+      <label for="asset">Asset operativo</label>
+      <select id="asset"></select>
+      <div class="row" style="margin-top:6px"><button id="btnAddAsset" class="sec" type="button">＋ Aggiungi assetto</button></div>
+      <div id="addForm" class="addbox" style="display:none">
+        <h3>Nuovo assetto</h3>
+        <div class="grid">
+          <div style="grid-column:1/-1"><label for="naName">Nome</label><input id="naName" type="text" maxlength="60" placeholder="Es. UAV quadricottero X" autocomplete="off"></div>
+          <div style="grid-column:1/-1">
+            <div class="row"><button id="naLook" type="button" class="sec">Cerca i limiti online</button></div>
+            <div id="naLookMsg" class="msg"></div>
+            <div id="naHitsBox" style="display:none"><label for="naHits">Pagina trovata su Wikipedia</label><select id="naHits"></select></div>
+            <div id="naProps"></div>
+            <div id="naWeb" class="small"></div>
+            <p class="small">La ricerca invia il nome dell’assetto a Wikipedia. I valori trovati sono <b>proposte non verificate</b>: spesso le pagine non riportano limiti meteo e i numeri possono riferirsi a condizioni diverse (velocità del velivolo, limiti di sopravvivenza). Controlla la frase e confronta con il manuale.</p>
+          </div>
+          <div style="grid-column:span 2"><label for="naCat">Categoria</label><select id="naCat"></select></div>
+          <div style="grid-column:span 2"><label for="naFrom">Parti dai limiti di</label><select id="naFrom"></select></div>
+        </div>
+        <div class="grid" id="naLims" style="margin-top:8px"></div>
+        <div style="margin-top:8px"><label for="naNote">Note o fonte (facoltativo)</label><input id="naNote" type="text" maxlength="200" autocomplete="off"></div>
+        <div class="row" style="margin-top:10px"><button id="naSave" type="button">Salva e seleziona</button><button id="naCancel" class="sec" type="button">Annulla</button></div>
+        <div id="naMsg" class="msg"></div>
+        <p class="small">Lascia vuoto un campo per non valutare quel parametro. I limiti inseriti portano il marcatore <span class="tier tU">U</span>: l’app non li ha verificati, controllali sul manuale dell’asset. L’assetto resta nel menu e viene salvato su questo dispositivo.</p>
+      </div>
+    </div>
+    <div><label for="start">Inizio finestra (UTC / Zulu)</label><input id="start" type="datetime-local"></div>
+    <div><label for="dur">Durata</label>
+      <select id="dur"><option value="1">1 h</option><option value="2">2 h</option><option value="3">3 h</option><option value="4">4 h</option><option value="6" selected>6 h</option><option value="8">8 h</option><option value="12">12 h</option><option value="24">24 h</option></select></div>
+    <div><label for="hor">Orizzonte di analisi</label>
+      <select id="hor"><option value="24">24 h</option><option value="48">48 h</option><option value="72" selected>72 h</option><option value="120">5 giorni</option><option value="168">7 giorni</option></select></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="btnRun">Analizza</button>
+    <button id="btnNow" class="sec">Inizio = prossima ora piena</button>
+  </div>
+  <div id="msg" class="msg" role="status"></div>
+</div>
+
+<details class="noprint"><summary>Impostazioni (OPSEC, modello ensemble)</summary><div class="in">
+  <div class="grid">
+    <div><label for="prec">Precisione delle coordinate inviate al servizio meteo</label>
+      <select id="prec"><option value="0.1" selected>0,1° (≈ 11 km) – consigliata</option><option value="0.01">0,01° (≈ 1 km)</option><option value="0">Esatte</option></select>
+      <div class="small">Le coordinate lasciano il tuo dispositivo verso un server di terzi. Le previsioni hanno comunque celle di 2–25 km; in terreno montuoso la precisione maggiore migliora la quota e la temperatura.</div></div>
+    <div><label for="ensModel">Modello ensemble</label>
+      <select id="ensModel"><option value="dwd_icon_seamless_eps" selected>ICON seamless EPS (DWD) – Europa 2–13 km</option><option value="ecmwf_ifs025">ECMWF IFS 0,25° – globale, 51 membri</option><option value="gfs025">GFS 0,25° – globale, 31 membri</option><option value="custom">ID personalizzato…</option></select>
+      <input id="ensCustom" type="text" placeholder="ID modello Open-Meteo" style="display:none;margin-top:6px"></div>
+  </div>
+</div></details>
+
+<div id="results" style="display:none">
+  <div class="card" id="vCard"></div>
+  <div class="card"><h2>3. Finestre operative per l'asset selezionato</h2><div id="wins"></div></div>
+  <div class="card"><h2>4. Matrice asset × ore</h2>
+    <div class="small" style="margin:-6px 0 8px">Clic sul nome per selezionare l'asset. Il riquadro scuro è la finestra scelta. Orari in UTC (Z). La matrice usa solo la previsione principale, senza ensemble: l'esito finale può risultare più severo.</div>
+    <div class="tw" id="matrixWrap"></div>
+    <div class="legend"><span><i style="background:var(--cg)"></i>GO</span><span><i style="background:repeating-linear-gradient(45deg,var(--cy),var(--cy) 3px,#f6d96b 3px,#f6d96b 6px)"></i>Marginale</span><span><i style="background:var(--cr)"></i>NO GO</span><span><i style="background:var(--cn)"></i>Dati assenti</span></div>
+  </div>
+  <details><summary>5. Dati meteo orari nella finestra</summary><div class="in tw" id="hourly"></div></details>
+  <div class="card noprint"><div class="row"><button id="btnCopy" class="sec">Copia sintesi per il briefing</button><button id="btnPdf" type="button">Crea PDF</button><button id="btnPrint" class="sec">Stampa</button></div><div id="copyMsg" class="msg"></div><div id="pdfLink" class="msg"></div></div>
+</div>
+
+<details class="noprint"><summary>Limiti operativi degli asset (modificabili)</summary><div class="in">
+  <p class="small">Ogni limite porta un marcatore di affidabilità: <span class="tier tA">A</span> costruttore o documento ufficiale · <span class="tier tB">B</span> stampa tecnica o aggregatore che riporta dati del costruttore · <span class="tier tC">C</span> indicazione indiretta (fonte non ufficiale o condizione dimostrata), adottata solo per essere più prudenti · <span class="tier tD">‡</span> <b>non verificato</b> (valore dell'app originale o generico) · <span class="tier tU">U</span> modificato da te. Per gli elicotteri i limiti di vento trovati riguardano l'avvio e l'arresto del rotore a terra, non il volo. I dati pubblici sono incompleti: per l'uso operativo sostituire i valori ‡ con quelli dei manuali dell'ente. Le tue modifiche restano salvate nel browser.</p>
+  <div class="tw" id="limits"></div>
+  <div id="limSrc"></div>
+  <div class="row" style="margin-top:10px"><button id="btnReset" class="sec">Ripristina limiti predefiniti (gli assetti aggiunti restano)</button></div>
+  <h3 class="sec">Assetti aggiunti da te</h3>
+  <p class="small" id="customInfo"></p>
+  <div class="row"><button id="btnExp" class="sec" type="button">Esporta (mostra testo)</button><button id="btnImp" class="sec" type="button">Importa dal testo</button></div>
+  <textarea id="exch" rows="4" style="margin-top:8px" placeholder="Per esportare: premi Esporta e copia il testo. Per importare: incolla qui il testo esportato e premi Importa." spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+  <div id="exMsg" class="msg"></div>
+</div></details>
+
+<details><summary>Metodo, fonti e avvertenze</summary><div class="in" id="method"></div></details>
+<p class="small">Dati meteo: <a href="https://open-meteo.com/">Open-Meteo.com</a> (licenza CC BY 4.0, uso non commerciale: verificare le condizioni d'uso per il proprio ente) · Geocoding: GeoNames.</p>
+<p class="small"><b>Versione beta, fornita «così com'è», senza alcuna garanzia.</b> Supporto decisionale basato su previsioni di modello e su limiti spesso non verificati (livello ‡): non sostituisce il servizio meteorologico ufficiale né il giudizio dell'operatore e non va usato come unica base per decisioni che riguardano la sicurezza di persone o mezzi. Codice rilasciato con licenza MIT.</p>
+</div>
+
+<script id="core">
+const Core=(function(){
+'use strict';
+const AVIATION=new Set(['UAV','ELI','LANCIO']);
+const CAT_LABEL={UAV:'UAV',ELI:'Elicotteri',LANCIO:'Aviolanci',TERRA:'Manovre terrestri'};
+const TSTORM=new Set([95,96,99]);
+const FRZ=new Set([56,57,66,67]);
+
+/* ---- fonti dei limiti ----
+   Livello: A = costruttore o documento ufficiale; B = stampa tecnica o aggregatore che riporta i dati del costruttore;
+   C = indicazione indiretta (fonte non ufficiale o condizione dimostrata dal costruttore, non limite pubblicato), adottata solo se rende il limite più prudente;
+   D = non verificato (valore dell'app originale o generico); U = modificato dall'utente. */
+const LIMIT_FIELDS=['wind','gust','rain','vis','ceil','tmin','tmax','da','p24','soil'];
+const REFS={
+  insitu:{t:'A',label:'Insitu – scheda ScanEagle con kit VTOL FLARES (aprile 2025)',url:'https://insitu.com/wp-content/uploads/2025/04/ScanEagleVTOL_ProductCard_DU040825.pdf'},
+  uasvision:{t:'C',label:'UAS Vision – ScanEagle 3, recupero con vento al traverso',url:'https://www.uasvision.com/?p=56638'},
+  bramor:{t:'B',label:'GEO-matching – scheda C-Astral Bramor C4EYE (dati del costruttore)',url:'https://geo-matching.com/products/c-astral-bramor-c4eye'},
+  strix:{t:'B',label:'Army Technology – scheda Strix-C (Alpi Aviation)',url:'https://www.army-technology.com/?p=15384'},
+  nhi:{t:'A',label:'NHIndustries – pagina NH90 (inviluppo di volo)',url:'https://www.nhindustries.com/?p=43'},
+  did:{t:'B',label:'Defense Industry Daily – NH90 (avviamento con raffiche fino a circa 110 km/h)',url:'https://www.defenseindustrydaily.com/?p=4135'},
+  ch47tm:{t:'A',label:'US Army TM 1-1520-240-10 (CH-47D) – limiti di avviamento',url:'https://ch-47helicopters.tpub.com/TM-1-1520-240-10/css/TM-1-1520-240-10_269.htm'},
+  ah64tm:{t:'A',label:'US Army TM 1-1520-238-10 (AH-64) – avvio/arresto rotore, vento massimo 45 kt',url:'https://apachehelicopter.tpub.com/TM-1-1520-238-10/css/TM-1-1520-238-10_353.htm'},
+  cards:{t:'C',label:'Schede di studio sul manuale UH-60 (avvio/arresto rotore 45 kt)',url:'https://www.brainscape.com/flashcards/uh-60a-l-ch5-6538914/packs/10338174'},
+  cardsch47:{t:'C',label:'Schede di studio sul manuale CH-47F (rotore 45 kt)',url:'https://brainscape.com/flashcards/limits-14971683/packs/21841371'},
+  fm9026:{t:'A',label:'US Army FM 90-26, App. B – limiti di vento al suolo per aviolanci',url:'https://www.globalsecurity.org/military/library/policy/army/fm/90-26/Appb.htm'},
+  leonardo:{t:'A',label:'Leonardo – scheda Falco EVO (nessun limite meteo, solo tangenza)',url:'https://uncrewed.leonardo.com/documents/16277715/18609771/Falco+EVO+UAV+(mm07818).pdf'},
+  avraven:{t:'A',label:'AeroVironment – scheda Raven (nessun limite meteo)',url:'https://www.avinc.com/images/uploads/product_docs/Raven_Datasheet_07122021.pdf'}
+};
+/* ---- asset: i valori non presenti in SRCDATA restano quelli dell'app originale (vento km/h, pioggia mm/h) o generici, livello D ---- */
+function defaultAssets(){
+  const raw=[
+    ['UAV','shadow','RQ-7B Shadow 200',37,2],['UAV','raven','RQ-11B Raven',36,1],['UAV','bramor','Bramor C4EYE',55,5],
+    ['UAV','strix','Strix-C',40,2],['UAV','sixton','Sixton-A',35,2],['UAV','scaneagle','ScanEagle',65,5],['UAV','falco','Falco EVO',45,3],
+    ['ELI','nh90','NH90',80,20],['ELI','ch47','CH47',90,25],['ELI','a129','A129 Mangusta',75,15],['ELI','aw249','AW249',85,20],['ELI','uh60','UH60',80,20],
+    ['LANCIO','lpers','Aviolancio personale',24,5],['LANCIO','lmat','Aviolancio materiale (senza GQD)',31,10],
+    ['LANCIO','lmatq','Aviolancio materiale (con GQD)',31,10],['LANCIO','lcds','Aviolancio CDS (paracadute G-13/14)',31,10]
+  ];
+  const generic={UAV:{vis:2000,ceil:150},ELI:{vis:1500,ceil:150},LANCIO:{vis:3000,ceil:300}};
+  const out=raw.map(([cat,id,name,wind,rain])=>({cat,id,name,wind,rain,gust:Math.round(wind*1.3),vis:generic[cat].vis,ceil:generic[cat].ceil,tmin:null,tmax:null,da:null}));
+  out.push({cat:'TERRA',id:'offroad',name:'Manovra terrestre (off-road)',wind:null,rain:10,gust:null,vis:null,ceil:null,tmin:-10,tmax:40,da:null,p24:40,soil:0.45});
+  const NOSRC='Nessun limite numerico pubblico trovato. Valori dell\'app originale o generici, non verificati: sostituirli con quelli del manuale o della scheda tecnica dell\'ente.';
+  const AIRDROP='Dottrina US Army per l\'addestramento (FM 90-26): verificare le norme nazionali e dell\'ente. ';
+  const SRCDATA={
+    shadow:{note:NOSRC},
+    raven:{src:['avraven'],note:'La scheda del costruttore non riporta limiti di vento, pioggia o temperatura. Valori non verificati.'},
+    bramor:{wind:43,gust:43,tmin:-25,tmax:50,prov:{wind:'B',tmin:'B',tmax:'B'},src:['bramor'],
+      note:'Vento massimo 12 m/s (43 km/h), temperatura da −25 a +50 °C, umidità massima 95%, quota massima 5000 m. L\'app originale usava 55 km/h. La raffica è posta uguale al limite di vento (assunzione prudente).'},
+    strix:{wind:25,gust:25,prov:{wind:'B'},src:['strix'],
+      note:'La scheda pubblicata indica vento fino a 25 km/h; l\'app originale usava 40 km/h. La raffica è posta uguale al vento (assunzione prudente).'},
+    sixton:{note:'Nessuna fonte trovata per questa designazione: servono scheda tecnica o costruttore. '+NOSRC},
+    scaneagle:{wind:55,gust:74,tmin:-20,tmax:45,prov:{wind:'A',gust:'A',tmin:'A',tmax:'A'},src:['insitu','uasvision'],
+      note:'Il costruttore indica vento 0–30 kt con raffiche di 10 kt (letto come raffica massima di 40 kt = 74 km/h) e temperatura da −20 a +45 °C. I dati valgono per la configurazione con kit VTOL FLARES; con catapulta e recupero SkyHook il vento al traverso in recupero può essere più basso (10–15 kt, fonte C). L\'app originale usava 65 km/h.'},
+    falco:{src:['leonardo'],note:'La scheda Leonardo non riporta limiti meteo (solo tangenza 6000 m in atmosfera standard). Valori non verificati.'},
+    nh90:{tmin:-40,tmax:50,prov:{tmin:'A',tmax:'A'},src:['nhi','did'],
+      note:'Costruttore: da −40 a +50 °C, ghiaccio continuo secondo Def Stan 00-970. Vento: la stampa tecnica riporta avviamento e arresto con raffiche fino a circa 110 km/h; resta 80 km/h (valore originale, più prudente, non verificato).'},
+    ch47:{wind:83,prov:{wind:'C'},src:['ch47tm','cardsch47'],
+      note:'Avvio e arresto rotore: 45 kt (83 km/h) da qualsiasi direzione (CH-47F, schede di studio; il manuale CH-47D rimanda a un diagramma senza numero nel testo). L\'app originale usava 90 km/h, oltre questo limite. Avviamento motori con vento in coda max 10 kt, APU max 25 kt (manuale, A). È un limite a terra, non di volo.'},
+    a129:{note:NOSRC},
+    aw249:{note:NOSRC},
+    uh60:{prov:{wind:'C'},src:['cards','ah64tm'],
+      note:'Avvio e arresto rotore: 45 kt (83 km/h) (UH-60, schede di studio; stesso valore nel manuale AH-64). Resta 80 km/h, arrotondato per difetto. È un limite a terra. Volo laterale o indietro contro vento: vento più velocità max 45 kt (35 con serbatoi esterni).'},
+    lpers:{wind:24,gust:24,prov:{wind:'A',gust:'A'},src:['fm9026'],note:AIRDROP+'Personale: 13 kt, raffiche degli ultimi 10 minuti incluse.'},
+    lmat:{wind:24,gust:24,prov:{wind:'A'},src:['fm9026'],note:AIRDROP+'Materiale senza dispositivi di sgancio rapido a terra (GQD, Ground Quick Disconnect): 13 kt. L\'app originale usava 31 km/h per tutto il materiale.'},
+    lmatq:{wind:31,gust:31,prov:{wind:'A'},src:['fm9026'],note:AIRDROP+'Materiale con GQD: 17 kt (31 km/h).'},
+    lcds:{wind:37,gust:37,prov:{wind:'A'},src:['fm9026'],note:AIRDROP+'Container Delivery System (CDS) con paracadute G-13/14: 20 kt (37 km/h).'}
+  };
+  for(const a of out){a.prov={};a.src=[];a.note='';const s=SRCDATA[a.id];if(s)Object.assign(a,s);if(a.cat==='TERRA')a.note=NOSRC;const i=IDENT[a.id];if(i){a.maker=i.maker;a.aliases=i.aliases.slice();}}
+  return out;
+}
+/* tier di un limite: A/B/C = fonte, U = modificato dall'utente, D = non verificato */
+function tier(a,k){return a[k]==null?null:((a.prov&&a.prov[k])||'D');}
+/* campi generici non presenti nell'app originale */
+const GENERIC_FIELDS=['gust','vis','ceil','da','p24','soil'];
+
+/* ---- coordinate ---- */
+const WGS={a:6378137,f:1/298.257223563,k0:0.9996};
+WGS.e2=WGS.f*(2-WGS.f);WGS.ep2=WGS.e2/(1-WGS.e2);
+const D2R=Math.PI/180;
+function latLonToUTM(lat,lon,forceZone){
+  const {a,k0,e2,ep2}=WGS;
+  let zone=Math.floor((lon+180)/6)+1;
+  if(lat>=56&&lat<64&&lon>=3&&lon<12)zone=32;
+  if(lat>=72&&lat<84){if(lon>=0&&lon<9)zone=31;else if(lon>=9&&lon<21)zone=33;else if(lon>=21&&lon<33)zone=35;else if(lon>=33&&lon<42)zone=37;}
+  if(forceZone)zone=forceZone;
+  const lon0=((zone-1)*6-180+3)*D2R,phi=lat*D2R,lam=lon*D2R;
+  const N=a/Math.sqrt(1-e2*Math.sin(phi)**2),T=Math.tan(phi)**2,C=ep2*Math.cos(phi)**2,A=Math.cos(phi)*(lam-lon0);
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*phi-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*phi)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*phi)-(35*e2**3/3072)*Math.sin(6*phi));
+  const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+500000;
+  let Nn=k0*(M+N*Math.tan(phi)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));
+  if(lat<0)Nn+=1e7;
+  return {zone,E,N:Nn,south:lat<0};
+}
+function utmToLatLon(zone,E,N,south){
+  const {a,k0,e2,ep2}=WGS;
+  const x=E-500000;const y=south?N-1e7:N;
+  const M=y/k0,mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256));
+  const e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+  const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+  const N1=a/Math.sqrt(1-e2*Math.sin(p1)**2),T1=Math.tan(p1)**2,C1=ep2*Math.cos(p1)**2,R1=a*(1-e2)/Math.pow(1-e2*Math.sin(p1)**2,1.5),D=x/(N1*k0);
+  const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+  const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);
+  return {lat:lat/D2R,lon:(zone-1)*6-180+3+lon/D2R};
+}
+const COLSETS=['ABCDEFGH','JKLMNPQR','STUVWXYZ'],ROWS='ABCDEFGHJKLMNPQRSTUV',BANDS='CDEFGHJKLMNPQRSTUVWX';
+function latLonToMGRS(lat,lon,digits=5){
+  const u=latLonToUTM(lat,lon);
+  const col=COLSETS[(u.zone-1)%3][Math.floor(u.E/1e5)-1];
+  const row=ROWS[(Math.floor(u.N/1e5)+(u.zone%2===0?5:0))%20];
+  const band=BANDS[Math.min(19,Math.floor((lat+80)/8))];
+  const e=String(Math.floor(u.E%1e5)).padStart(5,'0').slice(0,digits),n=String(Math.floor(u.N%1e5)).padStart(5,'0').slice(0,digits);
+  return `${u.zone}${band}${col}${row}${e}${n}`;
+}
+function parseMGRS(s){
+  const m=String(s).toUpperCase().replace(/\s+/g,'').match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d{0,10})$/);
+  if(!m||m[5].length%2)return null;
+  const zone=+m[1];if(zone<1||zone>60)return null;
+  const p=m[5].length/2,scale=Math.pow(10,5-p);
+  const e=p?parseInt(m[5].slice(0,p),10)*scale:0,n=p?parseInt(m[5].slice(p),10)*scale:0;
+  const half=p<=3?scale/2:0;
+  const ci=COLSETS[(zone-1)%3].indexOf(m[3]);if(ci<0)return null;
+  const E=(ci+1)*1e5+e+half;
+  const ri=(ROWS.indexOf(m[4])-(zone%2===0?5:0)+20)%20;
+  const south=BANDS.indexOf(m[2])<10;
+  const bandMinLat=-80+8*BANDS.indexOf(m[2]);
+  const Nmin=latLonToUTM(bandMinLat,((zone-1)*6-180+3),zone).N;
+  const base=ri*1e5+n+half;
+  const N=base+2e6*Math.ceil((Nmin-30000-base)/2e6);
+  const r=utmToLatLon(zone,E,N,south);
+  return {lat:r.lat,lon:r.lon,label:'MGRS '+m[0]};
+}
+function parseLatLon(s){
+  const t=String(s).trim().replace(/[°º]/g,' ').replace(/['’′]/g,' ').replace(/["”″]/g,' ');
+  if(/[A-Za-z]/.test(t.replace(/[NSEWO]/gi,'')))return null;
+  const hem=(t.match(/[NSEWO]/gi)||[]).map(x=>x.toUpperCase());
+  const nums=(t.replace(/[NSEWOnsewo]/g,' ').match(/-?\d+(?:[.,]\d+)?/g)||[]).map(x=>parseFloat(x.replace(',','.')));
+  if(![2,4,6].includes(nums.length))return null;
+  const k=nums.length/2;
+  const conv=a=>{const neg=a[0]<0||/^-/.test(String(a[0]));let v=Math.abs(a[0]);if(k>=2)v+=Math.abs(a[1])/60;if(k>=3)v+=Math.abs(a[2])/3600;return neg?-v:v;};
+  let lat=conv(nums.slice(0,k)),lon=conv(nums.slice(k));
+  if(hem.length>=2&&/[EWO]/.test(hem[0])&&/[NS]/.test(hem[1])){const x=lat;lat=lon;lon=x;hem.reverse();}
+  if(hem.includes('S'))lat=-Math.abs(lat);
+  if(hem.includes('W')||hem.includes('O'))lon=-Math.abs(lon);
+  if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180))return null;
+  return {lat,lon,label:`Coordinate ${lat.toFixed(4)}, ${lon.toFixed(4)}`};
+}
+function roundCoord(x,step){return step?Math.round(x/step)*step:x;}
+
+/* ---- parsing risposte API ---- */
+const nz=v=>(v===undefined||v===null||Number.isNaN(v))?null:v;
+function parseForecast(json){
+  const hr=json.hourly||{},n=(hr.time||[]).length,g=(k,i)=>nz(hr[k]&&hr[k][i]);
+  const hours=[];
+  for(let i=0;i<n;i++)hours.push({t:hr.time[i],temp:g('temperature_2m',i),td:g('dew_point_2m',i),pr:g('precipitation',i),code:g('weather_code',i),ps:g('surface_pressure',i),
+    cl:g('cloud_cover_low',i),vis:g('visibility',i),wind:g('wind_speed_10m',i),dir:g('wind_direction_10m',i),gust:g('wind_gusts_10m',i),cape:g('cape',i),frz:g('freezing_level_height',i),soil:null,day:g('is_day',i)});
+  addP24(hours,h=>h.pr,(h,v)=>{h.p24=v;});
+  const index=new Map();hours.forEach((h,i)=>index.set(h.t,i));
+  return {hours,index,elevation:nz(json.elevation),utcOffset:json.utc_offset_seconds||0,tz:json.timezone_abbreviation||json.timezone||'',tzName:json.timezone||''};
+}
+function addP24(arr,get,set){
+  let sum=0;const q=[];
+  for(let i=0;i<arr.length;i++){const v=get(arr[i])||0;q.push(v);sum+=v;if(q.length>24)sum-=q.shift();set(arr[i],Math.round(sum*10)/10);}
+}
+function mergeSoil(det,json,key){
+  const hr=json.hourly||{};const arr=hr[key];if(!arr)return false;
+  const idx=new Map();(hr.time||[]).forEach((t,i)=>idx.set(t,i));
+  det.hours.forEach(h=>{const i=idx.get(h.t);h.soil=i===undefined?null:nz(arr[i]);});
+  return true;
+}
+const ENS_VARS=[['temp','temperature_2m'],['td','dew_point_2m'],['pr','precipitation'],['wind','wind_speed_10m'],['gust','wind_gusts_10m'],['vis','visibility'],['code','weather_code']];
+function parseEnsemble(json){
+  const hr=json&&json.hourly;if(!hr||!hr.time)return null;
+  const members=new Map();
+  for(const [k,arr] of Object.entries(hr)){
+    if(k==='time'||!Array.isArray(arr))continue;
+    for(const [short,name] of ENS_VARS){
+      if(k===name||k.startsWith(name+'_member')){
+        const id=k===name?'control':k.slice(name.length+1);
+        if(!members.has(id))members.set(id,{});
+        members.get(id)[short]=arr;
+      }
+    }
+  }
+  const list=[...members.values()].filter(m=>m.wind||m.gust||m.pr||m.temp);
+  list.forEach(m=>{if(m.pr){m.p24=[];addP24(m.pr.map(v=>({v})),h=>h.v,(h,v)=>{m.p24.push(v);});}});
+  const index=new Map();hr.time.forEach((t,i)=>index.set(t,i));
+  return {members:list,index};
+}
+
+/* ---- grandezze derivate ---- */
+function rh(h){if(h.temp==null||h.td==null)return null;const f=T=>Math.exp(17.625*T/(243.04+T));return Math.min(100,100*f(h.td)/f(h.temp));}
+function ceilEst(h){if(h.cl==null||h.temp==null||h.td==null)return null;if(h.cl<50)return Infinity;return Math.max(0,125*(h.temp-h.td));}
+function densityAlt(h){if(h.ps==null||h.temp==null)return null;const pa=44330.77*(1-Math.pow(h.ps/1013.25,0.190263));return pa+36.576*(h.temp-(15-0.0065*pa));}
+function overlay(h,m,ei){
+  const o=Object.assign({},h);
+  let n=0;
+  for(const k of ['temp','td','pr','wind','gust','vis','code']){const v=m[k]&&nz(m[k][ei]);if(v!==null&&v!==undefined){o[k]=v;n++;}}
+  if(m.p24&&m.p24[ei]!=null)o.p24=m.p24[ei];
+  o._ov=n;
+  return o;
+}
+
+/* ---- valutazione di un'ora ---- */
+function stat(v,limit,kind,margin){
+  if(v===null||v===undefined||limit===null||limit===undefined||Number.isNaN(v))return null;
+  if(kind==='max')return v>limit?2:(v>limit-margin?1:0);
+  return v<limit?2:(v<limit+margin?1:0);
+}
+function evalHour(a,h){
+  const c=[];const av=AVIATION.has(a.cat);
+  const add=(id,label,value,limit,kind,margin,unit)=>{c.push({id,label,value,limit,kind,unit,status:stat(value,limit,kind,margin)});};
+  if(a.wind!=null)add('wind','Vento medio (10 m)',h.wind,a.wind,'max',a.wind*0.25,'km/h');
+  if(a.gust!=null)add('gust','Raffica (10 m)',h.gust,a.gust,'max',a.gust*0.25,'km/h');
+  if(a.rain!=null)add('rain','Intensità di precipitazione',h.pr,a.rain,'max',a.rain*(a.cat==='TERRA'?0.5:0.25),'mm/h');
+  if(a.vis!=null)add('vis','Visibilità',h.vis,a.vis,'min',a.vis*0.5,'m');
+  if(a.ceil!=null)add('ceil','Base nubi stimata',ceilEst(h),a.ceil,'min',a.ceil*0.5,'m');
+  if(a.tmax!=null)add('tmax','Temperatura massima',h.temp,a.tmax,'max',5,'°C');
+  if(a.tmin!=null)add('tmin','Temperatura minima',h.temp,a.tmin,'min',5,'°C');
+  if(a.da!=null)add('da','Quota densità',densityAlt(h),a.da,'max',a.da*0.1,'m');
+  if(a.p24!=null)add('p24','Pioggia nelle ultime 24 h',h.p24,a.p24,'max',a.p24*0.5,'mm');
+  if(a.soil!=null)add('soil','Umidità del suolo (3–9 cm)',h.soil,a.soil,'max',a.soil*0.2,'m³/m³');
+  if(h.code!=null){
+    const ts=TSTORM.has(h.code),fz=FRZ.has(h.code);
+    c.push({id:'tstorm',label:'Temporali',value:ts?1:0,limit:0,kind:'flag',unit:'',status:ts?(av?2:1):0});
+    c.push({id:'frz',label:'Precipitazione che gela',value:fz?1:0,limit:0,kind:'flag',unit:'',status:fz?(av?2:1):0});
+  }
+  if((a.cat==='UAV'||a.cat==='ELI')&&h.temp!=null){
+    const r=rh(h),ice=h.temp<=2&&h.temp>=-15&&r!=null&&r>=90&&((h.cl!=null&&h.cl>=50)||(h.pr||0)>0);
+    c.push({id:'ice',label:'Possibile brinamento',value:ice?1:0,limit:0,kind:'flag',unit:'',status:ice?1:0});
+  }
+  let s=null;for(const x of c)if(x.status!==null)s=Math.max(s===null?0:s,x.status);
+  return {status:s,checks:c};
+}
+const ratio=c=>c.kind==='max'?(c.limit?c.value/c.limit:0):(c.value?c.limit/c.value:Infinity);
+function evalWindow(a,hours,i0,i1){
+  const perHour=[],F=new Map();let status=null;
+  for(let i=i0;i<=i1;i++){
+    const h=hours[i];if(!h){perHour.push({t:null,status:null,checks:[]});continue;}
+    const ev=evalHour(a,h);perHour.push({t:h.t,status:ev.status,checks:ev.checks});
+    if(ev.status!==null)status=Math.max(status===null?0:status,ev.status);
+    for(const c of ev.checks){
+      if(c.status===null)continue;
+      let f=F.get(c.id);
+      if(!f){f={id:c.id,label:c.label,unit:c.unit,kind:c.kind,limit:c.limit,worst:0,ext:c.value,tExt:h.t,n1:0,n2:0,r:-1};F.set(c.id,f);}
+      if(c.status>=1)f.n1++;if(c.status===2)f.n2++;
+      const rr=c.kind==='flag'?c.value:ratio(c);
+      if(c.status>f.worst||(c.status===f.worst&&rr>f.r)){f.worst=c.status;f.ext=c.value;f.tExt=h.t;f.r=rr;}
+    }
+  }
+  const factors=[...F.values()].sort((x,y)=>y.worst-x.worst||y.r-x.r);
+  return {status,perHour,factors};
+}
+function quantile(arr,q){
+  const v=arr.slice().sort((x,y)=>x-y);if(!v.length)return null;
+  const p=(v.length-1)*q,i=Math.floor(p),f=p-i;return i+1<v.length?v[i]*(1-f)+v[i+1]*f:v[i];
+}
+function probability(a,det,i0,i1,ens){
+  if(!ens||!ens.members.length)return null;
+  let n=0,red=0,yl=0;const byId={},vals={};
+  const need=Math.ceil((i1-i0+1)*0.8);
+  for(const m of ens.members){
+    let worst=null,seen=0;const reds=new Set(),mx={};
+    for(let i=i0;i<=i1;i++){
+      const h=det.hours[i];if(!h)continue;
+      const ei=ens.index.get(h.t);if(ei===undefined)continue;
+      const o=overlay(h,m,ei);if(!o._ov)continue;          // il membro non ha dati per quest'ora
+      const ev=evalHour(a,o);if(ev.status===null)continue;
+      seen++;worst=Math.max(worst===null?0:worst,ev.status);
+      for(const c of ev.checks){
+        if(c.status===2)reds.add(c.id);
+        if(c.kind!=='flag'&&c.value!=null&&Number.isFinite(c.value)){const e=mx[c.id];mx[c.id]=e===undefined?{kind:c.kind,label:c.label,unit:c.unit,v:c.value}:Object.assign(e,{v:c.kind==='max'?Math.max(e.v,c.value):Math.min(e.v,c.value)});}
+      }
+    }
+    if(seen<need)continue;
+    n++;if(worst===2)red++;if(worst>=1)yl++;reds.forEach(id=>{byId[id]=(byId[id]||0)+1;});
+    for(const id in mx){(vals[id]=vals[id]||{kind:mx[id].kind,label:mx[id].label,unit:mx[id].unit,a:[]}).a.push(mx[id].v);}
+  }
+  if(!n)return {n:0};
+  const pById={};for(const k in byId)pById[k]=byId[k]/n;
+  /* estremo di ogni membro nella finestra: mediana e coda sfavorevole (90° percentile per i massimi, 10° per i minimi) */
+  const ext={};for(const id in vals){const x=vals[id];ext[id]={id,kind:x.kind,label:x.label,unit:x.unit,n:x.a.length,p50:quantile(x.a,0.5),tail:quantile(x.a,x.kind==='max'?0.9:0.1)};}
+  return {n,pRed:red/n,pYellowPlus:yl/n,pById,ext};
+}
+function combine(detStatus,prob){
+  if(detStatus===null)return null;let s=detStatus;
+  if(prob&&prob.n>=10){if(prob.pRed>=0.5)s=Math.max(s,2);else if(prob.pRed>=0.2||prob.pYellowPlus>=0.5)s=Math.max(s,1);}
+  return s;
+}
+const LEXICON=[{min:0,max:14,label:'Very Unlikely',orig:false},{min:15,max:29,label:'Unlikely',orig:true},{min:30,max:54,label:'Roughly Even',orig:false},
+  {min:55,max:69,label:'Likely',orig:true},{min:70,max:85,label:'Very Likely',orig:true},{min:86,max:100,label:'Almost Certain',orig:false}];
+function lexicon(p){const x=Math.round(p*100);return LEXICON.find(l=>x>=l.min&&x<=l.max)||LEXICON[LEXICON.length-1];}
+function findWindows(statuses,times,minLen,maxStatus){
+  const out=[];let s=null;
+  const close=e=>{if(s!==null&&e-s+1>=minLen)out.push({i0:s,i1:e,len:e-s+1,t0:times[s],t1:times[e]});s=null;};
+  for(let i=0;i<statuses.length;i++){const st=statuses[i];if(st!==null&&st<=maxStatus){if(s===null)s=i;}else close(i-1);}
+  close(statuses.length-1);return out;
+}
+/* ---- estrazione di proposte di limiti da un testo (es. pagina di enciclopedia) ----
+   Euristica prudente: cerca solo frasi che parlano di vento, raffiche, temperatura di impiego o pioggia con un numero e un'unità.
+   Le proposte NON sono dati verificati: l'utente le deve controllare. Conversioni sempre verso il valore più restrittivo (arrotondamento per difetto). */
+function extractLimits(text){
+  const out=[];
+  let t=String(text||'').replace(/\[\d+\]/g,'').replace(/−/g,'-').replace(/(^|[\s(])–(?=\d)/g,'$1-').replace(/ /g,' ');
+  const sents=t.split(/[.!?]\s+|\n+|;\s+/);
+  const WIND=/wind|vento|venti|crosswind|headwind/gi,GUST=/gust|raffic/gi;
+  const LIMCTX=/up to|maximum|max\b|max\.|limit|not exceed|exceed|above|below|withstand|operat|can fly|can be flown|fino a|massim|limite|non oltre|supera|oltre|resist|oper|impieg|tolera/i;
+  const NOTWIND=/airspeed|top speed|cruis|maximum speed|dash speed|never.exceed|rotor|blade|tip speed|wind[- ]tunnel|galleria del vento|velocità massima|velocità di crociera/i;
+  const lastIdx=(re,s)=>{re.lastIndex=0;let m,i=-1;while((m=re.exec(s)))i=m.index;return i;};
+  const toKmh=(v,u)=>{u=u.toLowerCase();return Math.floor(v*(/^(kn|kt|kts|knot|knots|nodi|nodo)$/.test(u)?1.852:/^m\/s$/.test(u)?3.6:/^(mph|mi\/h)$/.test(u)?1.609344:1)+1e-9);};
+  const num=s=>parseFloat(String(s).replace(',','.'));
+  const add=(k,v,raw,snip)=>{if(!Number.isFinite(v))return;if(out.some(o=>o.k===k&&o.v===v))return;out.push({k,v,raw,snip:snip.trim().slice(0,240)});};
+  for(const s of sents){
+    if(s.length<12||s.length>600)continue;
+    // vento e raffiche
+    if(/wind|vento|venti|gust|raffic/i.test(s)&&LIMCTX.test(s)&&!NOTWIND.test(s)){
+      const re=/(\d{1,3}(?:[.,]\d+)?)\s?(kn|kts?|knots?|nodi|nodo|km\/h|kmh|kph|m\/s|mph|mi\/h)\b/gi;let m;
+      while((m=re.exec(s))){
+        const val=num(m[1]);if(!(val>0&&val<200))continue;
+        const before=s.slice(Math.max(0,m.index-70),m.index),after=s.slice(m.index+m[0].length,m.index+m[0].length+16);
+        let wi=lastIdx(WIND,before),gi=lastIdx(GUST,before);
+        let k=null;
+        if(wi>=0||gi>=0)k=gi>wi?'gust':'wind';
+        else{const wa=after.search(/wind|vento|venti/i),ga=after.search(/gust|raffic/i);if(wa>=0||ga>=0)k=(ga>=0&&(wa<0||ga<wa))?'gust':'wind';}
+        if(k)add(k,toKmh(val,m[2]),m[0],s);
+      }
+    }
+    // temperatura di impiego
+    if(/temperat|operat|oper|climat|cold|freez|hot|impieg|freddo|caldo/i.test(s)){
+      const rr=/(-?\+?\d{1,3}(?:[.,]\d)?)\s*°?\s*([CF])?\s*(?:to|and|a|fino a|–|-|\.\.\.)\s*(-?\+?\d{1,3}(?:[.,]\d)?)\s*°\s*([CF])\b/gi;let m;
+      while((m=rr.exec(s))){
+        let a=num(m[1].replace('+','')),b=num(m[3].replace('+','')),u=(m[4]||'C').toUpperCase();
+        if(u==='F'){a=(a-32)*5/9;b=(b-32)*5/9;}
+        const lo=Math.min(a,b),hi=Math.max(a,b);
+        if(lo>=-70&&lo<=25&&hi>=10&&hi<=90&&lo<hi){add('tmin',Math.ceil(lo-1e-9),m[0],s);add('tmax',Math.floor(hi+1e-9),m[0],s);}
+      }
+      const dn=/(?:down to|as low as|minimum(?: temperature)?(?: of)?|fino a)\s*(-?\d{1,2}(?:[.,]\d)?)\s*°\s*([CF])\b/gi;
+      while((m=dn.exec(s))){let v=num(m[1]);if(m[2].toUpperCase()==='F')v=(v-32)*5/9;if(v>=-70&&v<=25&&/-|down to|as low|minim/i.test(m[0]))add('tmin',Math.ceil(v-1e-9),m[0],s);}
+      const up=/(?:up to|as high as|maximum(?: temperature)?(?: of)?)\s*\+?(\d{1,2}(?:[.,]\d)?)\s*°\s*([CF])\b/gi;
+      while((m=up.exec(s))){let v=num(m[1]);if(m[2].toUpperCase()==='F')v=(v-32)*5/9;if(v>=10&&v<=90)add('tmax',Math.floor(v+1e-9),m[0],s);}
+    }
+    // pioggia
+    if(/rain|precipit|piogg|drizzle/i.test(s)){
+      const pr=/(\d{1,3}(?:[.,]\d+)?)\s*mm\s*(?:\/|per\s*)\s*(?:h|hr|hour|ora)\b/gi;let m;
+      while((m=pr.exec(s))){const v=num(m[1]);if(v>0&&v<=200)add('rain',v,m[0],s);}
+    }
+  }
+  // preselezione prudente: un solo valore per parametro, il più restrittivo
+  const best={};
+  for(const o of out){const b=best[o.k];if(!b||(o.k==='tmin'?o.v>b.v:o.v<b.v))best[o.k]=o;}
+  for(const o of out)o.sel=best[o.k]===o;
+  return out;
+}
+/* ---- identificazione: costruttore e nomi alternativi dei mezzi di serie (solo identificazione, nessun dato meteo) ---- */
+const IDENT={
+  shadow:{maker:'Textron Systems',aliases:['RQ-7B','RQ-7B Shadow','RQ-7 Shadow','Shadow 200','Textron Shadow 200','AAI Shadow 200']},
+  raven:{maker:'AeroVironment',aliases:['RQ-11B','RQ-11','RQ-11 Raven','Raven','AV Raven','AeroVironment Raven']},
+  bramor:{maker:'C-Astral',aliases:['Bramor','C-Astral Bramor','Bramor C4 EYE','C4EYE']},
+  strix:{maker:'Alpi Aviation',aliases:['Strix','Strix C','Alpi Strix']},
+  sixton:{maker:'',aliases:['Sixton','Sixton A']},
+  scaneagle:{maker:'Insitu (Boeing)',aliases:['Scan Eagle','Insitu ScanEagle']},
+  falco:{maker:'Leonardo',aliases:['Falco','Falco Evo','Leonardo Falco EVO']},
+  nh90:{maker:'NHIndustries',aliases:['NH-90','NH 90','NHI NH90','NHIndustries NH90']},
+  ch47:{maker:'Boeing',aliases:['CH-47','CH-47D','CH-47F','CH47F','Chinook','CH-47 Chinook','Boeing Chinook']},
+  a129:{maker:'Leonardo (già AgustaWestland)',aliases:['A-129','A129','AW129','Mangusta','Agusta A129']},
+  aw249:{maker:'Leonardo',aliases:['A249','AW-249','Fenice','AW249 Fenice']},
+  uh60:{maker:'Sikorsky (Lockheed Martin)',aliases:['UH-60','UH-60A','UH-60L','UH-60M','Black Hawk','UH-60 Black Hawk','Blackhawk']}
+};
+/* ---- nomi: chiave di confronto e varianti di ricerca ---- */
+const nameKey=s=>String(s==null?'':s).replace(/[®™©]/g,'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');   // i simboli di marchio vanno tolti prima: NFKD trasforma ™ in "TM"
+function nameVariants(name){
+  const base=String(name==null?'':name).replace(/[®™©]/g,'').trim().replace(/\s+/g,' ');
+  if(base.length<2)return [];
+  const spaced=base.replace(/([A-Za-z])(\d)/g,'$1 $2').replace(/(\d)([A-Za-z])/g,'$1 $2').replace(/[-_/]+/g,' ').replace(/\s+/g,' ').trim();
+  const out=[base];
+  const add=v=>{if(v&&!out.some(x=>x.toLowerCase()===v.toLowerCase()))out.push(v);};
+  add(spaced);
+  if(spaced.split(' ').length<=3){add(spaced.replace(/ /g,'-'));add(spaced.replace(/ /g,''));}
+  return out.slice(0,4);
+}
+/* cerca un nome tra gli asset: uguaglianza della chiave con il nome o con un alias; altrimenti con un velivolo "fratello" noto (altra versione, da non fondere) */
+function findAsset(name,list){
+  const k=nameKey(name);if(k.length<2)return null;
+  for(const a of list){
+    if(nameKey(a.name)===k)return {asset:a,via:'name'};
+    if((a.aliases||[]).some(x=>nameKey(x)===k))return {asset:a,via:'alias'};
+  }
+  for(const a of list){const sb=(a.notSame||[]).find(x=>nameKey(x)===k);if(sb)return {asset:a,via:'sibling',sibling:sb};}
+  return null;
+}
+return {quantile,nameKey,nameVariants,findAsset,IDENT,extractLimits,AVIATION,CAT_LABEL,defaultAssets,GENERIC_FIELDS,LIMIT_FIELDS,REFS,tier,latLonToUTM,utmToLatLon,latLonToMGRS,parseMGRS,parseLatLon,roundCoord,parseForecast,mergeSoil,parseEnsemble,
+  rh,ceilEst,densityAlt,overlay,evalHour,evalWindow,probability,combine,lexicon,LEXICON,findWindows};
+})();
+if(typeof module!=='undefined')module.exports=Core;
+</script>
+
+<script id="pdf">
+/* ---- generatore di PDF minimale (nessuna libreria): A4, Helvetica, testo, rettangoli e linee ---- */
+const Pdf=(function(){
+const WH=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+const WB=[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+const SPECIAL={0x2013:0x96,0x2014:0x97,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2021:0x87,0x2026:0x85,0x20AC:0x80};
+const REPL={0x2212:'-',0x2192:'->',0x2265:'>=',0x2264:'<=',0x2248:'~',0x2605:'*',0x2713:'v',0x2009:' ',0x202F:' '};
+/* testo Unicode -> byte Windows-1252 (stringa binaria); i caratteri non rappresentabili diventano '?' */
+function enc(s){let o='';for(const ch of String(s)){const c=ch.codePointAt(0);
+  if(c<32){o+=' ';continue;}
+  if(c<127||(c>=160&&c<256)){o+=String.fromCharCode(c);continue;}
+  if(SPECIAL[c]){o+=String.fromCharCode(SPECIAL[c]);continue;}
+  if(REPL[c]!==undefined){o+=REPL[c];continue;}
+  o+='?';}return o;}
+function width(s,size,bold){const t=bold?WB:WH,e=enc(s);let w=0;for(let i=0;i<e.length;i++)w+=t[e.charCodeAt(i)]||0;return w*size/1000;}
+const u16=s=>{let o='\xFE\xFF';for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);o+=String.fromCharCode(c>>8,c&255);}return o;};
+function lit(b){let o='';for(let i=0;i<b.length;i++){const c=b.charCodeAt(i);if(c===40||c===41||c===92)o+='\\'+b[i];else if(c<32||c>126)o+='\\'+c.toString(8).padStart(3,'0');else o+=b[i];}return o;}
+function wrap(s,size,bold,maxW){
+  const out=[];
+  for(const para of String(s).split('\n')){
+    const words=para.split(/\s+/).filter(Boolean);let cur='';
+    if(!words.length){out.push('');continue;}
+    for(let w of words){
+      while(width(w,size,bold)>maxW&&w.length>1){let k=w.length-1;while(k>1&&width(w.slice(0,k),size,bold)>maxW)k--;if(cur){out.push(cur);cur='';}out.push(w.slice(0,k));w=w.slice(k);}
+      const t=cur?cur+' '+w:w;
+      if(width(t,size,bold)<=maxW)cur=t;else{if(cur)out.push(cur);cur=w;}
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function fit(s,size,bold,maxW){s=String(s);if(width(s,size,bold)<=maxW)return s;while(s.length>1&&width(s+'...',size,bold)>maxW)s=s.slice(0,-1);return s+'...';}
+const PW=595.28,PH=841.89,M=40,BOT=PH-M-12;
+const n2=v=>String(Math.round(v*100)/100);
+const rgb=c=>c.map(n2).join(' ');
+function Doc(o){
+  o=o||{};const pages=[];let ops=null;let y=M;const self={};
+  const newPage=()=>{ops=[];pages.push(ops);y=M;};
+  const ensure=h=>{if(!ops||y+h>BOT)newPage();};
+  const txt=(x,base,s,size,bold,col,target)=>{(target||ops).push(`BT /F${bold?2:1} ${n2(size)} Tf ${rgb(col||[0,0,0])} rg ${n2(x)} ${n2(PH-base)} Td (${lit(enc(s))}) Tj ET`);};
+  const rectAt=(x,top,w,h,fill,stroke,lw)=>{if(fill)ops.push(`${rgb(fill)} rg ${n2(x)} ${n2(PH-top-h)} ${n2(w)} ${n2(h)} re f`);if(stroke)ops.push(`${n2(lw||0.8)} w ${rgb(stroke)} RG ${n2(x)} ${n2(PH-top-h)} ${n2(w)} ${n2(h)} re S`);};
+  const lineAt=(x1,t1,x2,t2,lw,col)=>{ops.push(`${n2(lw||0.5)} w ${rgb(col||[0.6,0.6,0.6])} RG ${n2(x1)} ${n2(PH-t1)} m ${n2(x2)} ${n2(PH-t2)} l S`);};
+  self.usable=PW-2*M;
+  self.gap=h=>{y+=h;};
+  self.text=(s,op)=>{op=op||{};const size=op.size||9,lh=size*(op.lh||1.3),x=op.x!==undefined?op.x:M,maxW=op.width||(PW-M-x);
+    for(const l of wrap(s,size,!!op.bold,maxW)){ensure(lh);txt(x,y+size,l,size,!!op.bold,op.color);y+=lh;}y+=op.after||0;};
+  self.heading=s=>{ensure(30);y+=6;txt(M,y+11,s,11,true,[0.12,0.31,0.47]);y+=14;lineAt(M,y,PW-M,y,0.7,[0.12,0.31,0.47]);y+=6;};
+  self.callout=op=>{const pad=8,ts=op.titleSize||16,size=op.size||9,W=PW-2*M;const lines=[];for(const l of op.lines||[])lines.push(...wrap(l,size,false,W-2*pad));
+    const h=pad*2+ts*1.3+lines.length*size*1.35;ensure(h);rectAt(M,y,W,h,op.fill,op.stroke,1.5);txt(M+pad,y+pad+ts,op.title,ts,true,op.color);
+    let yy=y+pad+ts*1.3;for(const l of lines){txt(M+pad,yy+size,l,size,false,[0.1,0.1,0.1]);yy+=size*1.35;}y+=h+8;};
+  self.table=(cols,rows,op)=>{op=op||{};const size=op.size||8,rh=size*1.6,total=cols.reduce((s,c)=>s+c.w,0);
+    const cell=(s,x,c,bold,col)=>{const t=fit(s,size,bold,c.w-6);const w=width(t,size,bold);txt(c.a==='r'?x+c.w-3-w:x+3,y+rh*0.5+size*0.35,t,size,bold,col);};
+    const head=()=>{ensure(rh*2);rectAt(M,y,total,rh,[0.9,0.92,0.94]);let x=M;for(const c of cols){cell(c.t,x,c,true);x+=c.w;}y+=rh;};
+    head();
+    for(const r of rows){if(y+rh>BOT){newPage();head();}let x=M;
+      r.forEach((v,i)=>{const c=cols[i],cc=(v!==null&&typeof v==='object')?v:{s:v};if(cc.bg)rectAt(x,y,c.w,rh,cc.bg);cell(cc.s==null?'':cc.s,x,c,!!cc.b,cc.color);x+=c.w;});
+      lineAt(M,y+rh,M+total,y+rh,0.3,[0.82,0.84,0.86]);y+=rh;}
+    y+=op.after!==undefined?op.after:6;};
+  self.custom=(h,fn)=>{ensure(h);fn({top:y,rect:rectAt,line:lineAt,text:(x,base,s,size,bold,col)=>txt(x,base,s,size,bold,col)});y+=h;};
+  self.build=()=>{
+    if(!pages.length)newPage();
+    const N=pages.length,objs=[];
+    objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+    objs[2]=`<< /Type /Pages /Kids [${pages.map((_,i)=>`${5+2*i} 0 R`).join(' ')}] /Count ${N} >>`;
+    objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    pages.forEach((p,i)=>{
+      const f=[];const left=o.footer||'',right=(o.pageLabel?o.pageLabel(i+1,N):`${i+1}/${N}`);
+      txt(M,PH-M+14,left,6.5,false,[0.4,0.4,0.4],f);const rw=width(right,6.5,false);txt(PW-M-rw,PH-M+14,right,6.5,false,[0.4,0.4,0.4],f);
+      const content=p.concat(f).join('\n');
+      objs[5+2*i]=`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6+2*i} 0 R >>`;
+      objs[6+2*i]=`<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+    });
+    const info=objs.length;const d=new Date(),p2=v=>String(v).padStart(2,'0');
+    objs[info]=`<< /Title (${lit(u16(o.title||'Meteo Ops'))}) /Creator (Meteo Ops) /Producer (Meteo Ops) /CreationDate (D:${d.getUTCFullYear()}${p2(d.getUTCMonth()+1)}${p2(d.getUTCDate())}${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}${p2(d.getUTCSeconds())}Z) >>`;
+    let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const off=[];
+    for(let i=1;i<objs.length;i++){off[i]=out.length;out+=`${i} 0 obj\n${objs[i]}\nendobj\n`;}
+    const xr=out.length;
+    out+=`xref\n0 ${objs.length}\n0000000000 65535 f \n`+off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+    const u=new Uint8Array(out.length);for(let i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;return u;
+  };
+  return self;
+}
+return {Doc,enc,width,wrap,fit,PW,PH,M};
+})();
+if(typeof module!=='undefined')module.exports=Pdf;
+</script>
+
+<script type="application/json" id="catalog">[{"id":"jump20","cat":"UAV","name":"JUMP 20","maker":{"it":"AeroVironment (AV), Arlington, Virginia; sviluppato da Arcturus UAV, acquisita da AV nel febbraio 2021","en":"AeroVironment (AV), Arlington, Virginia; developed by Arcturus UAV, acquired by AV in February 2021"},"aliases":["JUMP 20","JUMP® 20","JUMP-20","JUMP20","Jump 20","AV JUMP 20","AeroVironment JUMP 20","Arcturus JUMP 20","Arcturus UAV JUMP 20","JUMP 20 VTOL","VTOL JUMP 20"],"notSame":["JUMP 20-X","T-20"],"src":[{"t":"A","label":{"it":"AeroVironment – scheda JUMP 20 (v02, aprile 2025)","en":"AeroVironment – JUMP 20 datasheet (v02, April 2025)"},"url":"https://avinc.com/images/uploads/product_docs/Jump20_Datasheet_v02.pdf"},{"t":"A","label":{"it":"AeroVironment – scheda JUMP 20 versione terrestre (ottobre 2024)","en":"AeroVironment – JUMP 20 land version datasheet (October 2024)"},"url":"https://www.avinc.com/images/uploads/product_docs/Jump20_Datasheet_Land_13_241008.pdf"},{"t":"A","label":{"it":"AeroVironment – pagina prodotto JUMP 20","en":"AeroVironment – JUMP 20 product page"},"url":"https://www.avinc.com/solution/jump-20/"},{"t":"A","label":{"it":"AeroVironment – comunicato del 12 giugno 2025 (4th Fleet, Operation Southern Spear)","en":"AeroVironment – press release of 12 June 2025 (4th Fleet, Operation Southern Spear)"},"url":"https://www.avinc.com/2025/06/12/avs-jump-20-medium-uas-supports-u-s-navys-4th-fleet-during-operation-southern-spear/"},{"t":"A","label":{"it":"AeroVironment – comunicato del 15 ottobre 2024 (NATO REPMUS)","en":"AeroVironment – press release of 15 October 2024 (NATO REPMUS)"},"url":"https://www.avinc.com/2024/10/15/av-showcases-jump-20s-advanced-maritime-capabilities-at-nato-repmus-demonstration/"}],"lim":{"da":[5180,"A"],"wind":[37,"C"],"gust":[37,"D"],"rain":[2,"D"],"vis":[2000,"D"],"ceil":[150,"D"]},"note":{"it":"Costruttore AeroVironment (già Arcturus UAV). Né la pagina del prodotto né le schede tecniche riportano limiti di vento, raffica, temperatura o pioggia: c'è solo la quota operativa di 17.000 ft DA (5180 m). Il vento di 37 km/h (20 kt) non è un limite pubblicato: è la condizione in cui AV dichiara lancio e recupero autonomi da nave con mare 5 (comunicati 2024 e 2025), adottata per prudenza. Raffica uguale al vento, pioggia, visibilità e base nubi sono generici non verificati. Temperature non pubblicate. JUMP 20-X (navale) e T-20 (catapulta) sono velivoli diversi: da ricercare a parte.","en":"Manufacturer AeroVironment (formerly Arcturus UAV). Neither the product page nor the datasheets give wind, gust, temperature or rain limits: only the operating altitude of 17,000 ft DA (5180 m). The 37 km/h (20 kt) wind is not a published limit: it is the condition in which AV states autonomous ship launch and recovery in sea state 5 (2024 and 2025 press releases), adopted as a precaution. Gust equal to wind, rain, visibility and cloud base are generic and unverified. Temperatures are not published. JUMP 20-X (naval) and T-20 (catapult) are different aircraft: to be researched separately."}}]</script>
+<script id="ui">
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS_KEY='meteoOps.v2';
+const LANG='it';
+const CAT_ORDER=['UAV','ELI','LANCIO','TERRA'];
+/* catalogo: mezzi ricercati con il processo standard (alias, costruttore, fonti e livello per ogni limite); i dati vengono da db/assets_db.json */
+const L=v=>v&&typeof v==='object'?(v[LANG]||v.it):v;
+function catalogAssets(){
+  let j;try{j=JSON.parse(document.getElementById('catalog').textContent);}catch(e){return [];}
+  const out=[];
+  for(const c of Array.isArray(j)?j:[]){
+    if(!c||typeof c.id!=='string'||typeof c.name!=='string'||CAT_ORDER.indexOf(c.cat)<0)continue;
+    const a={id:c.id,cat:c.cat,name:c.name,maker:L(c.maker)||'',aliases:Array.isArray(c.aliases)?c.aliases:[],notSame:Array.isArray(c.notSame)?c.notSame:[],srcs:Array.isArray(c.src)?c.src.map(r=>({t:r.t,label:L(r.label),url:r.url})):[],src:[],prov:{},note:(c.note&&(c.note[LANG]||c.note.it))||''};
+    for(const k of Core.LIMIT_FIELDS){const x=c.lim&&c.lim[k];a[k]=x&&Number.isFinite(x[0])?x[0]:null;if(a[k]!==null)a.prov[k]=x[1];}
+    out.push(a);
+  }
+  return out;
+}
+const DEFAULTS=Core.defaultAssets().concat(catalogAssets());
+DEFAULTS.sort((x,y)=>CAT_ORDER.indexOf(x.cat)-CAT_ORDER.indexOf(y.cat));
+let assets=JSON.parse(JSON.stringify(DEFAULTS));
+let settings={prec:'0.1',ensModel:'dwd_icon_seamless_eps',ensCustom:''};
+let state={data:null,geo:[],geoSel:0,assetId:DEFAULTS[0].id,busy:false};
+
+/* si salvano solo i limiti modificati dall'utente: gli aggiornamenti dei valori predefiniti (e delle fonti) restano visibili */
+const MAX_CUSTOM=40;
+const newId=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function sortAssets(){assets=assets.map((a,i)=>[a,i]).sort((x,y)=>CAT_ORDER.indexOf(x[0].cat)-CAT_ORDER.indexOf(y[0].cat)||x[1]-y[1]).map(x=>x[0]);}
+/* un assetto aggiunto dall'utente: i dati arrivano da localStorage o da testo incollato, quindi si controlla tutto */
+function cleanCustom(c,keepId){
+  if(!c||typeof c!=='object')return null;
+  const name=typeof c.name==='string'?c.name.trim().slice(0,60):'';
+  if(!name||CAT_ORDER.indexOf(c.cat)<0)return null;
+  const a={id:(keepId&&typeof c.id==='string'&&/^c[a-z0-9]{4,24}$/.test(c.id))?c.id:newId(),cat:c.cat,name,custom:true,note:typeof c.note==='string'?c.note.trim().slice(0,200):'',src:[],prov:{}};
+  const l=c.limits&&typeof c.limits==='object'?c.limits:{};
+  for(const k of Core.LIMIT_FIELDS){const v=l[k];a[k]=(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e6)?v:null;if(a[k]!==null)a.prov[k]='U';}
+  return Core.LIMIT_FIELDS.some(k=>a[k]!==null)?a:null;
+}
+const customOf=a=>{const l={};for(const k of Core.LIMIT_FIELDS)if(a[k]!=null)l[k]=a[k];return {id:a.id,cat:a.cat,name:a.name,note:a.note||'',limits:l};};
+function load(){try{const s=JSON.parse(localStorage.getItem(LS_KEY)||'null');if(s){
+  if(s.limits){assets=DEFAULTS.map(d=>{const o=Object.assign(JSON.parse(JSON.stringify(d)),{});const l=s.limits[d.id]||{};for(const k of Core.LIMIT_FIELDS){if(k in l){o[k]=l[k];o.prov[k]='U';}}return o;});}
+  if(Array.isArray(s.custom)){const ids=new Set(assets.map(a=>a.id));for(const c of s.custom.slice(0,MAX_CUSTOM)){const a=cleanCustom(c,true);if(a&&!ids.has(a.id)){ids.add(a.id);assets.push(a);}}sortAssets();}
+  if(s.settings)Object.assign(settings,s.settings);
+  if(typeof s.last==='string'&&assets.some(a=>a.id===s.last))state.assetId=s.last;}}catch(e){}}
+/* restituisce true solo se il dato è stato davvero scritto e riletto */
+function save(){try{const limits={},custom=[];assets.forEach(a=>{if(a.custom){custom.push(customOf(a));return;}const d=DEFAULTS.find(x=>x.id===a.id);const diff={};for(const k of Core.LIMIT_FIELDS){if(a[k]!==d[k])diff[k]=a[k];}if(Object.keys(diff).length)limits[a.id]=diff;});
+  const str=JSON.stringify({limits,custom,settings,last:state.assetId});localStorage.setItem(LS_KEY,str);return localStorage.getItem(LS_KEY)===str;}catch(e){return false;}}
+const TIER_TXT={A:'costruttore o documento ufficiale',B:'stampa tecnica o aggregatore che riporta dati del costruttore',C:'indicazione indiretta (fonte non ufficiale o condizione dimostrata, non limite pubblicato), usata solo per essere più prudenti',D:'non verificato',U:'modificato da te'};
+const tierMark=t=>t?`<span class="tier t${t}" title="${esc(TIER_TXT[t]||'')}">${t==='D'?'‡':t}</span>`:'';
+
+/* ---- tempo ---- */
+const p2=n=>String(n).padStart(2,'0');
+const fmtZ=t=>{const d=new Date(t*1000);return `${p2(d.getUTCDate())}/${p2(d.getUTCMonth()+1)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}Z`;};
+const hhZ=t=>p2(new Date(t*1000).getUTCHours());
+function nextHourUTC(){const d=new Date();d.setUTCMinutes(0,0,0);d.setUTCHours(d.getUTCHours()+1);return d;}
+function toInput(d){return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}T${p2(d.getUTCHours())}:00`;}
+function readStart(){const v=$('start').value;if(!v)return null;const t=Date.parse(v+':00Z');return Number.isNaN(t)?null:Math.floor(t/1000);}
+
+/* ---- formattazione ---- */
+const kt=v=>v/1.852;
+const wind=v=>v==null?'–':`${Math.round(v)} km/h (${Math.round(kt(v))} kt)`;
+const CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const card=d=>d==null?'':CARD[Math.round(d/22.5)%16];
+function wmo(c){if(c==null)return '–';if(c===0)return 'sereno';if(c<=3)return 'nuvoloso';if(c===45||c===48)return 'nebbia';if(c>=51&&c<=57)return c>=56?'pioviggine gelata':'pioviggine';
+  if(c>=61&&c<=67)return c>=66?'pioggia gelata':'pioggia';if(c>=71&&c<=77)return 'neve';if(c>=80&&c<=82)return 'rovesci';if(c===85||c===86)return 'rovesci di neve';if(c===95)return 'temporale';if(c===96||c===99)return 'temporale + grandine';return 'cod. '+c;}
+function fmtVal(c,v){
+  if(c.kind==='flag')return v?'presente':'assente';
+  if(v===Infinity)return 'libera';if(v==null)return '–';
+  if(c.id==='wind'||c.id==='gust')return wind(v);
+  if(c.id==='soil')return v.toFixed(2)+' m³/m³';
+  if(c.unit==='mm/h'||c.unit==='mm')return v.toFixed(1)+' '+c.unit;
+  return Math.round(v)+' '+c.unit;
+}
+function fmtLim(f){
+  if(f.kind==='flag')return 'assente';
+  const sym=f.kind==='max'?'≤':'≥';
+  if(f.id==='wind'||f.id==='gust')return `${sym} ${wind(f.limit)}`;
+  if(f.id==='soil')return `${sym} ${f.limit.toFixed(2)} m³/m³`;
+  return `${sym} ${f.limit} ${f.unit}`;
+}
+const SL=['VERDE – GO','GIALLO – MARGINALE','ROSSO – NO GO'];
+const SI=['🟢','🟡','🔴'];
+const BC=['b0','b1','b2'];
+
+/* ---- rete ---- */
+async function getJSON(url,ms=20000){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),ms);
+  try{
+    const r=await fetch(url,{signal:ac.signal});
+    let j=null;try{j=await r.json();}catch(e){}
+    if(!r.ok||(j&&j.error)){const e=new Error((j&&j.reason)||('HTTP '+r.status));e.http=r.status;throw e;}
+    return j;
+  }catch(e){if(e.name==='AbortError'){const x=new Error('Timeout: il servizio meteo non risponde');x.timeout=true;throw x;}throw e;}
+  finally{clearTimeout(to);}
+}
+async function resolveLocation(q){
+  const m=Core.parseMGRS(q);if(m)return {lat:m.lat,lon:m.lon,name:m.label,elev:null,geo:false};
+  const c=Core.parseLatLon(q);if(c)return {lat:c.lat,lon:c.lon,name:c.label,elev:null,geo:false};
+  if(state.geo.length&&state.geoQuery===q){const g=state.geo[state.geoSel];return {lat:g.latitude,lon:g.longitude,name:geoName(g),elev:g.elevation??null,geo:true};}
+  const j=await getJSON('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=6&language=it&format=json');
+  if(!j.results||!j.results.length)throw new Error('Località non trovata. Prova con le coordinate o con l’MGRS.');
+  state.geo=j.results;state.geoSel=0;state.geoQuery=q;
+  const sel=$('geoList');sel.innerHTML='';
+  j.results.forEach((g,i)=>{const o=document.createElement('option');o.value=i;o.textContent=geoName(g)+` (${g.latitude.toFixed(2)}, ${g.longitude.toFixed(2)})`;sel.appendChild(o);});
+  sel.style.display=j.results.length>1?'block':'none';
+  const g=j.results[0];return {lat:g.latitude,lon:g.longitude,name:geoName(g),elev:g.elevation??null,geo:true};
+}
+const geoName=g=>[g.name,g.admin1,g.country].filter(Boolean).join(', ');
+
+const DET_VARS='temperature_2m,dew_point_2m,precipitation,weather_code,surface_pressure,cloud_cover_low,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cape,freezing_level_height,is_day';
+function ensModelId(){return settings.ensModel==='custom'?(settings.ensCustom||'').trim():settings.ensModel;}
+
+async function fetchAll(lat,lon,days){
+  const q=`latitude=${lat}&longitude=${lon}&forecast_days=${days}&past_days=2&timeformat=unixtime&timezone=auto`;
+  const det=Core.parseForecast(await getJSON(`https://api.open-meteo.com/v1/forecast?${q}&hourly=${DET_VARS}`));
+  const notes=[];
+  let soilOk=false;
+  for(const key of ['soil_moisture_3_to_9cm','soil_moisture_3_9cm']){
+    try{const j=await getJSON(`https://api.open-meteo.com/v1/forecast?${q}&hourly=${key}`);if(Core.mergeSoil(det,j,key)){soilOk=true;break;}}catch(e){}
+  }
+  if(!soilOk)notes.push('umidità del suolo non disponibile: il controllo di trafficabilità usa solo le piogge');
+  let ens=null,ensInfo='';
+  const model=ensModelId();
+  if(model){
+    const eq=`latitude=${lat}&longitude=${lon}&forecast_days=${Math.min(days,16)}&past_days=1&timeformat=unixtime&models=${encodeURIComponent(model)}`;
+    for(const vars of ['temperature_2m,dew_point_2m,precipitation,wind_speed_10m,wind_gusts_10m,visibility,weather_code','temperature_2m,dew_point_2m,precipitation,wind_speed_10m,wind_gusts_10m']){
+      try{ens=Core.parseEnsemble(await getJSON(`https://ensemble-api.open-meteo.com/v1/ensemble?${eq}&hourly=${vars}`,30000));if(ens&&ens.members.length){ensInfo=`${model}, ${ens.members.length} membri`;break;}ens=null;}
+      catch(e){ensInfo='ensemble non disponibile ('+e.message+')';}
+    }
+    if(!ens&&!ensInfo)ensInfo='ensemble non disponibile';
+  }else ensInfo='ensemble non configurato';
+  return {det,ens,ensInfo,notes};
+}
+
+/* ---- analisi ---- */
+async function run(){
+  if(state.busy)return;
+  const q=$('loc').value.trim(),msg=$('msg');msg.className='msg';
+  if(!q){msg.textContent='Inserire una località o delle coordinate.';msg.className='msg err';return;}
+  const start=readStart();if(start===null){msg.textContent='Inserire la data/ora di inizio (UTC).';msg.className='msg err';return;}
+  state.busy=true;$('btnRun').disabled=true;msg.textContent='Ricerca località…';
+  try{
+    if(state.geoQuery&&state.geoQuery!==q){state.geo=[];state.geoQuery=null;$('geoList').style.display='none';}
+    const loc=await resolveLocation(q);
+    const step=parseFloat(settings.prec)||0;
+    const qlat=+(Core.roundCoord(loc.lat,step)).toFixed(4),qlon=+(Core.roundCoord(loc.lon,step)).toFixed(4);
+    const hor=+$('hor').value,dur=+$('dur').value;
+    const need=Math.ceil((start+(hor+dur)*3600-Date.now()/1000)/86400)+1;
+    const days=Math.max(2,Math.min(16,need));
+    msg.textContent='Scarico previsioni e ensemble…';
+    const d=await fetchAll(qlat,qlon,days);
+    state.data=Object.assign(d,{loc,qlat,qlon,fetchedAt:Math.floor(Date.now()/1000),days});
+    msg.textContent='';
+    if(d.notes.length)msg.textContent='Nota: '+d.notes.join('; ')+'.';
+    render();
+    $('results').style.display='block';
+    $('vCard').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    msg.className='msg err';
+    msg.innerHTML='❌ '+esc(e.message||e)+(e.http===undefined&&!e.timeout?'<br><span class="small">Se leggi “Failed to fetch”, un firewall, una VPN o un’estensione sta bloccando il collegamento ai server meteo.</span>':'');
+  }finally{state.busy=false;$('btnRun').disabled=false;}
+}
+
+function currentAsset(){return assets.find(a=>a.id===state.assetId)||assets[0];}
+function windowIdx(){
+  const d=state.data;if(!d)return null;
+  const start=readStart(),dur=+$('dur').value,hor=+$('hor').value;if(start===null)return null;
+  const t0=Math.floor(start/3600)*3600;
+  const i0=d.det.index.get(t0),i1=d.det.index.get(t0+dur*3600);
+  const last=d.det.hours.length?d.det.hours[d.det.hours.length-1].t:0;
+  return {t0,dur,hor,i0,i1,covered:i0!==undefined&&i1!==undefined,last,end:t0+hor*3600};
+}
+function render(){
+  const d=state.data;if(!d)return;
+  const w=windowIdx();
+  if(!w||!w.covered){
+    $('vCard').innerHTML=`<h2>2. Esito</h2><div class="verdict sn"><div class="big">Finestra fuori dai dati scaricati</div><p>Premi “Analizza” per scaricare i dati della nuova finestra (previsioni disponibili fino al ${fmtZ(w?w.last:0)}).</p></div>`;
+    return;
+  }
+  const a=currentAsset(),det=d.det;
+  const ev=Core.evalWindow(a,det.hours,w.i0,w.i1);
+  const pr=Core.probability(a,det,w.i0,w.i1,d.ens);
+  const fin=Core.combine(ev.status,pr);
+  renderVerdict(a,w,ev,pr,fin);renderWindows(a,w);renderMatrix(w);renderHourly(a,w,ev);renderLimits();
+  state.last={a,w,ev,pr,fin};
+}
+/* parametri per cui almeno il 20% dei membri supera il limite, con l'estremo dei membri e la previsione principale */
+const fmtC=(e,v)=>(e.id==='wind'||e.id==='gust')?Math.round(v)+' km/h':fmtVal({id:e.id,kind:e.kind,unit:e.unit},v);
+function ensDrivers(pr,ev){
+  if(!pr||pr.n<10||!pr.ext)return [];
+  return Object.keys(pr.pById||{}).filter(id=>pr.pById[id]>=0.2&&pr.ext[id]).sort((x,y)=>pr.pById[y]-pr.pById[x]).slice(0,3).map(id=>{
+    const e=pr.ext[id],f=ev.factors.find(x=>x.id===id);
+    return {id,p:pr.pById[id],e,main:f?f.ext:null};
+  });
+}
+const driverText=(d)=>`${d.e.label}: ${Math.round(d.p*100)}% dei membri; picco dei membri nella finestra: mediana ${fmtC(d.e,d.e.p50)}, ${d.e.kind==='max'?'90° percentile':'10° percentile'} ${fmtC(d.e,d.e.tail)}${d.main!=null?`; previsione principale ${fmtC(d.e,d.main)}`:''}`;
+const whyText=(fin,ev)=>`Esito ${SL[fin]} anche se la previsione principale è ${SL[ev.status]}: l’esito finale tiene conto dell’ensemble (${fin===2?'ROSSO se la probabilità di superare un limite è ≥ 50%':'GIALLO se la probabilità è ≥ 20% o almeno marginale ≥ 50%'}).`;
+function renderVerdict(a,w,ev,pr,fin){
+  const d=state.data;
+  const cls=fin===null?'sn':'s'+fin;
+  let title=fin===null?'Dati insufficienti':`${SI[fin]} ${SL[fin]}`;
+  let h=`<h2>2. Esito – ${esc(a.name)}</h2><div class="verdict ${cls}"><div class="big">${title}</div>`;
+  h+=`<p><b>${esc(d.loc.name)}</b> · finestra ${fmtZ(w.t0)} → ${fmtZ(w.t0+w.dur*3600)} (${w.dur} h)</p>`;
+  const reason=[];
+  if(ev.status!==null)reason.push(`previsione principale: <b>${SL[ev.status]}</b>`);
+  if(pr&&pr.n>=10){
+    const lx=Core.lexicon(pr.pRed);
+    reason.push(`probabilità di superare almeno un limite nella finestra: <b>${Math.round(pr.pRed*100)}%</b> – <b>${lx.label}</b> (${lx.min}–${lx.max}%)${lx.orig?'':' <span class="small">(fascia estesa dall’analisi)</span>'}; almeno marginale: ${Math.round(pr.pYellowPlus*100)}%`);
+  }else if(pr&&pr.n>0)reason.push(`ensemble con soli ${pr.n} membri validi: probabilità non calcolata`);
+  else reason.push('probabilità non calcolata (ensemble non disponibile)');
+  const more=fin!==null&&ev.status!==null&&fin>ev.status&&pr&&pr.n>=10;
+  if(more)reason.push(`<b>${esc(whyText(fin,ev))}</b> La matrice qui sotto mostra solo la previsione principale.`);
+  const dr=ensDrivers(pr,ev);
+  if(dr.length)reason.push('Parametri che pesano sull’ensemble:<br>'+dr.map(x=>'• '+esc(driverText(x))).join('<br>'));
+  h+=`<p>${reason.join('<br>')}</p></div>`;
+  if(pr&&pr.n>=10&&pr.pRed>=0.5&&ev.status===0)h+='<div class="warn"><b>Forte discordanza</b>: nessun limite è superato nella previsione principale, ma almeno metà dei membri dell’ensemble ne supera uno. Confronta i picchi dei membri con la previsione principale: se sono molto distanti, controlla i dati dell’ensemble (modello scelto nelle Impostazioni) prima di fidarti del NO GO.</div>';
+  // fattori
+  const rows=ev.factors.filter(f=>f.worst>0);
+  const shown=rows.length?rows:ev.factors.slice(0,3);
+  h+=`<h2 style="margin-top:14px">${rows.length?'Fattori limitanti':'Parametri più vicini al limite'}</h2><div class="tw"><table><thead><tr><th>Parametro</th><th>Valore estremo</th><th>Limite</th><th>Quando</th><th>Ore ≥ giallo / rosso</th><th>P(superamento)</th></tr></thead><tbody>`;
+  const have=new Set(shown.map(f=>f.id));
+  const list=shown.concat(ev.factors.filter(f=>!have.has(f.id)&&pr&&pr.n>=10&&(pr.pById[f.id]||0)>=0.2));
+  for(const f of list){
+    const st=f.worst;const p=pr&&pr.n>=10?(pr.pById[f.id]||0):null,e=pr&&pr.ext?pr.ext[f.id]:null;
+    const pc=p===null?'–':Math.round(p*100)+'%'+(e&&p>=0.05?`<div class="small">membri: mediana ${esc(fmtC(e,e.p50))} · ${e.kind==='max'?'p90':'p10'} ${esc(fmtC(e,e.tail))}</div>`:'');
+    h+=`<tr><td>${esc(f.label)}</td><td><span class="badge ${BC[st]}">${esc(fmtVal(f,f.ext))}</span></td><td>${esc(fmtLim(f))} ${tierMark(Core.tier(a,f.id))}</td><td>${fmtZ(f.tExt)}</td><td>${f.n1} / ${f.n2} su ${ev.perHour.length}</td><td>${pc}</td></tr>`;
+  }
+  h+='</tbody></table></div>';
+  const full=ev.factors.length===0;if(full)h+='<div class="warn">Nessun parametro valutabile: dati meteo assenti per la finestra.</div>';
+  if(d.det.elevation!=null&&d.loc.elev!=null&&Math.abs(d.det.elevation-d.loc.elev)>150)h+=`<div class="warn">Quota del punto di previsione (${Math.round(d.det.elevation)} m) diversa dalla quota della località (${Math.round(d.loc.elev)} m): in terreno complesso i valori possono differire dalle condizioni locali.</div>`;
+  h+=`<p class="small" style="margin-top:10px">Coordinate interrogate: ${d.qlat}, ${d.qlon}${settings.prec!=='0'?' (arrotondate)':''} · quota modello ${d.det.elevation!=null?Math.round(d.det.elevation)+' m':'n.d.'} · fuso del luogo ${esc(d.det.tz||'n.d.')} (UTC${d.det.utcOffset>=0?'+':''}${d.det.utcOffset/3600}) · ensemble: ${esc(d.ensInfo)} · dati scaricati ${fmtZ(d.fetchedAt)}</p>`;
+  $('vCard').innerHTML=h;
+}
+function statusSeries(a,w){
+  const det=state.data.det;const t=[],s=[];
+  for(let k=0;k<=w.hor;k++){const tt=w.t0+k*3600;t.push(tt);const i=det.index.get(tt);s.push(i===undefined?null:Core.evalHour(a,det.hours[i]).status);}
+  return {t,s};
+}
+function renderWindows(a,w){
+  const {t,s}=statusSeries(a,w);const minLen=Math.max(1,w.dur+1);
+  const g=Core.findWindows(s,t,minLen,0),ok=Core.findWindows(s,t,minLen,1);
+  const li=l=>l.length?`<ul class="wins">${l.slice(0,6).map(x=>`<li>${fmtZ(x.t0)} → ${fmtZ(x.t1)} · ${x.len-1} h di finestra utile</li>`).join('')}</ul>`:'<div class="small">Nessuna.</div>';
+  $('wins').innerHTML=`<div><b>Finestre interamente VERDI</b> (durata ≥ ${w.dur} h) nelle prossime ${w.hor} h:</div>${li(g)}<div style="margin-top:8px"><b>Finestre VERDI o GIALLE</b> (nessun NO GO):</div>${li(ok)}<div class="small" style="margin-top:6px">Calcolate sulla previsione principale (senza ensemble).</div>`;
+}
+function renderMatrix(w){
+  const det=state.data.det,N=w.hor+1;
+  let h=`<div class="matrix" style="grid-template-columns:150px repeat(${N},12px)">`;
+  h+='<div class="lab"></div>';
+  for(let k=0;k<N;k++){const tt=w.t0+k*3600,hr=+hhZ(tt);h+=`<div class="hh">${hr%6===0?(hr===0?fmtZ(tt).slice(0,5):hhZ(tt)):''}</div>`;}
+  let cat='';
+  for(const a of assets){
+    if(a.cat!==cat){cat=a.cat;h+=`<div class="cat">${esc(Core.CAT_LABEL[cat])}</div>`;}
+    h+=`<div class="lab${a.id===state.assetId?' sel':''}" data-a="${a.id}" title="${esc(a.name)}">${esc(a.name)}</div>`;
+    for(let k=0;k<N;k++){
+      const tt=w.t0+k*3600,i=det.index.get(tt);
+      const st=i===undefined?null:Core.evalHour(a,det.hours[i]).status;
+      const inw=tt>=w.t0&&tt<=w.t0+w.dur*3600;
+      h+=`<div class="c ${st===null?'sn':'s'+st}${inw?' win':''}" title="${esc(a.name)} · ${fmtZ(tt)} · ${st===null?'dati assenti':SL[st]}"></div>`;
+    }
+  }
+  h+='</div>';
+  $('matrixWrap').innerHTML=h;
+  $('matrixWrap').querySelectorAll('.lab[data-a]').forEach(el=>el.addEventListener('click',()=>{state.assetId=el.dataset.a;$('asset').value=state.assetId;save();render();}));
+}
+function renderHourly(a,w,ev){
+  const det=state.data.det;
+  let h='<table><thead><tr><th>Ora Z</th><th>T °C</th><th>Vento</th><th>Raffica</th><th>Pioggia mm/h</th><th>24 h mm</th><th>Vis. km</th><th>Base nubi m</th><th>Tempo</th><th>Isoterma 0° m</th><th>Quota densità m</th><th>Stato</th></tr></thead><tbody>';
+  for(let i=w.i0;i<=w.i1;i++){
+    const x=det.hours[i],e=ev.perHour[i-w.i0],ce=Core.ceilEst(x),da=Core.densityAlt(x);
+    h+=`<tr><td>${fmtZ(x.t)}</td><td>${x.temp==null?'–':x.temp.toFixed(1)}</td><td>${wind(x.wind)} ${card(x.dir)}</td><td>${wind(x.gust)}</td><td>${x.pr==null?'–':x.pr.toFixed(1)}</td><td>${x.p24==null?'–':x.p24}</td><td>${x.vis==null?'–':(x.vis/1000).toFixed(1)}</td><td>${ce==null?'–':(ce===Infinity?'libera':Math.round(ce))}</td><td>${esc(wmo(x.code))}</td><td>${x.frz==null?'–':Math.round(x.frz)}</td><td>${da==null?'–':Math.round(da)}</td><td>${e.status===null?'<span class="badge bn">n.d.</span>':`<span class="badge ${BC[e.status]}">${SI[e.status]}</span>`}</td></tr>`;
+  }
+  $('hourly').innerHTML=h+'</tbody></table><div class="small">Tempo, vento e raffica sono valori di modello. La base nubi è una stima (125 m per °C di scarto T − Td, solo se la nuvolosità bassa è ≥ 50%).</div>';
+}
+
+/* ---- limiti ---- */
+const COLS=[['wind','Vento medio km/h'],['gust','Raffica km/h'],['rain','Pioggia mm/h'],['vis','Visib. min m'],['ceil','Base nubi min m'],['tmin','T min °C'],['tmax','T max °C'],['da','Quota densità max m'],['p24','Pioggia 24 h max mm'],['soil','Suolo max m³/m³']];
+function renderLimits(){
+  const el=$('limits');if(el.dataset.built==='1'&&!el.dataset.dirty)return;
+  let h='<table class="lim"><thead><tr><th>Asset</th>'+COLS.map(c=>`<th>${c[1]}</th>`).join('')+'</tr></thead><tbody>';
+  for(const a of assets){
+    h+=a.custom?`<tr><td><div class="cell"><input type="text" class="nm" data-a="${a.id}" data-nm="1" value="${esc(a.name)}" maxlength="60" aria-label="Nome dell'assetto"><button type="button" class="sec sm" data-del="${a.id}">Elimina</button></div></td>`:`<tr><td>${esc(a.name)}</td>`;
+    for(const [k] of COLS){
+      const v=a[k];const t=Core.tier(a,k);
+      const off=!a.custom&&(((k==='p24'||k==='soil')&&a.cat!=='TERRA')||(k==='wind'&&a.cat==='TERRA'));
+      h+=`<td><div class="cell"><input type="number" step="any" data-a="${a.id}" data-k="${k}" value="${v==null?'':v}" placeholder="–"${off?' disabled':''}>${tierMark(t)}</div></td>`;
+    }
+    h+='</tr>';
+  }
+  el.innerHTML=h+'</tbody></table>';el.dataset.built='1';delete el.dataset.dirty;
+  el.querySelectorAll('input[data-nm]').forEach(inp=>inp.addEventListener('change',()=>{
+    const a=assets.find(x=>x.id===inp.dataset.a);if(!a)return;
+    const n=inp.value.trim().slice(0,60);
+    if(!n||assets.some(x=>x!==a&&x.name.toLowerCase()===n.toLowerCase())){inp.value=a.name;return;}   // nome vuoto o già usato: si ripristina
+    a.name=n;inp.value=n;buildAssetSelect();save();render();
+  }));
+  el.querySelectorAll('button[data-del]').forEach(b=>b.addEventListener('click',()=>{
+    if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Conferma?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Elimina';}},4000);return;}
+    deleteCustom(b.dataset.del);
+  }));
+  el.querySelectorAll('input[data-k]').forEach(inp=>inp.addEventListener('change',()=>{
+    const a=assets.find(x=>x.id===inp.dataset.a),d=DEFAULTS.find(x=>x.id===inp.dataset.a),k=inp.dataset.k;
+    const v=inp.value===''?null:parseFloat(inp.value);
+    a[k]=Number.isNaN(v)?null:v;
+    if(a.custom){if(a[k]===null)delete a.prov[k];else a.prov[k]='U';}else a.prov[k]=a[k]===d[k]?(d.prov[k]||'D'):'U';
+    const cell=inp.parentNode,old=cell.querySelector('.tier');if(old)old.remove();      // aggiorna il solo marcatore: ricostruire la tabella dentro l'evento di blur causa errori
+    const tmp=document.createElement('span');tmp.innerHTML=tierMark(Core.tier(a,k));if(tmp.firstChild)cell.appendChild(tmp.firstChild);
+    save();render();
+  }));
+  let s='';
+  for(const a of assets){
+    if(!a.note&&!(a.src&&a.src.length)&&!(a.srcs&&a.srcs.length))continue;
+    s+=`<div class="srcitem"><b>${esc(a.name)}</b>${a.maker?`<div class="small">Costruttore: ${esc(a.maker)}</div>`:''}<div>${esc(a.note||'')}</div>`;
+    for(const r of (a.src||[])){const R=Core.REFS[r];if(!R)continue;s+=`<div class="small">${tierMark(R.t)} <a href="${esc(R.url)}" target="_blank" rel="noopener noreferrer">${esc(R.label)}</a></div>`;}
+    for(const r of (a.srcs||[])){if(!r||!/^https:\/\//.test(r.url||''))continue;s+=`<div class="small">${tierMark(r.t)} <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)}</a></div>`;}
+    s+='</div>';
+  }
+  $('limSrc').innerHTML=s;
+  const nc=assets.filter(a=>a.custom).length;
+  $('customInfo').textContent=nc?`${nc} assetto/i aggiunto/i da te (massimo ${MAX_CUSTOM}). Si rinominano e si modificano nella tabella qui sopra; sono salvati solo in questo browser su questo dispositivo: esportali di tanto in tanto.`:'Nessun assetto aggiunto. Usa «＋ Aggiungi assetto» sotto il menu «Asset operativo» nella sezione Missione.';
+}
+
+/* ---- assetti aggiunti dall'utente ---- */
+const NON_NEG=new Set(['wind','gust','rain','vis','ceil','p24','soil']);
+function parseNum(s){s=String(s).trim().replace(',','.');if(s==='')return null;return /^[+-]?\d+(\.\d+)?$/.test(s)?parseFloat(s):NaN;}
+function buildAddForm(){
+  const cat=$('naCat');cat.innerHTML=CAT_ORDER.map(c=>`<option value="${c}">${esc(Core.CAT_LABEL[c])}</option>`).join('');
+  $('naLims').innerHTML=COLS.map(([k,l])=>`<div><label for="na_${k}">${esc(l)}</label><input id="na_${k}" data-k="${k}" type="text" autocomplete="off" placeholder="–"${NON_NEG.has(k)&&k!=='da'?' inputmode="decimal"':''}></div>`).join('');
+  fillFromSelect();
+}
+function fillFromSelect(){
+  const f=$('naFrom'),keep=f.value;
+  let h='<option value="">— nessuno (campi vuoti) —</option>',c='';
+  for(const a of assets){if(a.cat!==c){if(c)h+='</optgroup>';c=a.cat;h+=`<optgroup label="${esc(Core.CAT_LABEL[c])}">`;}h+=`<option value="${a.id}">${esc(a.name)}</option>`;}
+  f.innerHTML=h+(c?'</optgroup>':'');f.value=assets.some(a=>a.id===keep)?keep:'';
+}
+function applyTemplate(){
+  const a=assets.find(x=>x.id===$('naFrom').value);
+  for(const k of Core.LIMIT_FIELDS)$('na_'+k).value=a&&a[k]!=null?String(a[k]):'';
+  if(a)$('naCat').value=a.cat;
+}
+function resetAddForm(){lookup.seq++;lookup.hit=null;lookup.props=[];$('naProps').innerHTML='';$('naHitsBox').style.display='none';$('naLookMsg').textContent='';$('naWeb').innerHTML='';$('naName').value='';$('naNote').value='';$('naFrom').value='';$('naCat').value='UAV';for(const k of Core.LIMIT_FIELDS)$('na_'+k).value='';$('naMsg').textContent='';$('naMsg').className='msg';}
+function afterAssetsChanged(){sortAssets();if(!assets.some(a=>a.id===state.assetId))state.assetId=assets[0].id;buildAssetSelect();fillFromSelect();$('limits').dataset.dirty='1';renderLimits();render();}
+/* ---- ricerca online dei limiti (Wikipedia) ---- */
+const WIKI={en:'https://en.wikipedia.org/w/api.php',it:'https://it.wikipedia.org/w/api.php'};
+let lookup={seq:0,hits:[],hit:null,props:[]};
+const wikiUrl=h=>`https://${h.lang}.wikipedia.org/wiki/${encodeURIComponent(h.title.replace(/ /g,'_'))}`;
+async function wikiSearch(lang,q){
+  const j=await getJSON(`${WIKI[lang]}?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&srprop=&format=json&origin=*`,9000);
+  return ((j&&j.query&&j.query.search)||[]).map(x=>({lang,title:String(x.title||'')})).filter(x=>x.title);
+}
+async function wikiText(h){
+  const j=await getJSON(`${WIKI[h.lang]}?action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles=${encodeURIComponent(h.title)}&format=json&origin=*`,12000);
+  const pg=j&&j.query&&j.query.pages?Object.values(j.query.pages)[0]:null;
+  return pg&&typeof pg.extract==='string'?pg.extract:'';
+}
+function updateWebLink(){
+  const n=$('naName').value.trim(),box=$('naWeb');
+  if(n.length<3){box.innerHTML='';return;}
+  const f=Core.findAsset(n,assets);
+  if(f&&f.via!=='sibling'){box.innerHTML=`Già presente: <b>${esc(f.asset.name)}</b>${f.via==='alias'?' (nome alternativo)':''}. Selezionalo dal menu «Asset operativo»: ha già limiti, fonti e livello di affidabilità.`;return;}
+  const vs=Core.nameVariants(n),lk=(q,t)=>`<a href="https://duckduckgo.com/?q=${encodeURIComponent(q)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`;
+  let h='';
+  if(f)h+=`<div><b>Attenzione</b>: «${esc(f.sibling)}» è un velivolo diverso da «${esc(f.asset.name)}», già presente: i suoi limiti non sono trasferibili.</div>`;
+  h+=`<div>Scheda tecnica, varianti del nome: ${vs.map(v=>lk(v+' maximum wind speed operating temperature limits datasheet',v)).join(' · ')} (si aprono in una nuova scheda; poi copia i valori qui sopra).</div>`;
+  h+=`<div>Costruttore: ${lk(vs[0]+' manufacturer',`chi produce «${vs[0]}»`)}; poi cerca la scheda sul sito del costruttore.</div>`;
+  box.innerHTML=h;
+}
+function showProps(){
+  const box=$('naProps'),h=lookup.hit,props=lookup.props;
+  if(!h){box.innerHTML='';return;}
+  if(!props.length){box.innerHTML=`<p class="small">Nella pagina «${esc(h.title)}» non ho trovato limiti meteo numerici (vento, raffiche, temperatura, pioggia). Succede spesso con i mezzi militari. Prova la ricerca web della scheda tecnica qui sotto o inserisci i valori a mano.</p>`;return;}
+  let t=`<p class="small"><b>Proposte trovate</b> in <a href="${esc(wikiUrl(h))}" target="_blank" rel="noopener noreferrer">${esc(h.title)}</a> (Wikipedia ${esc(h.lang)}). Per ogni parametro è già segnato il valore più restrittivo; deseleziona ciò che non ti convince.</p>`;
+  props.forEach((p,i)=>{
+    const lab=(COLS.find(c=>c[0]===p.k)||[p.k,p.k])[1],u=p.k==='tmin'||p.k==='tmax'?'°C':p.k==='rain'?'mm/h':'km/h';
+    t+=`<label class="pr"><input type="checkbox" data-p="${i}"${p.sel?' checked':''}><span><b>${esc(lab.replace(/\s+(km\/h|mm\/h|°C)$/,''))}: ${p.v} ${u}</b>${/km\/h|°C|mm\/h/.test(p.raw)?'':` (da ${esc(p.raw)})`}<span class="small">«${esc(p.snip)}»</span></span></label>`;
+  });
+  t+='<div class="row"><button id="naApply" type="button">Inserisci i valori selezionati nel modulo</button></div>';
+  box.innerHTML=t;
+  $('naApply').addEventListener('click',applyProps);
+}
+function applyProps(){
+  const chosen={};
+  $('naProps').querySelectorAll('input[data-p]').forEach(c=>{if(!c.checked)return;const p=lookup.props[+c.dataset.p];if(!p)return;const b=chosen[p.k];if(!b||(p.k==='tmin'?p.v>b.v:p.v<b.v))chosen[p.k]=p;});
+  const ks=Object.keys(chosen);const msg=$('naLookMsg');
+  if(!ks.length){msg.className='msg err';msg.textContent='Nessun valore selezionato.';return;}
+  for(const k of ks)$('na_'+k).value=String(chosen[k].v);
+  if(!$('naNote').value.trim()&&lookup.hit)$('naNote').value=`Da Wikipedia (${lookup.hit.lang}): «${lookup.hit.title.slice(0,60)}». Valori da verificare sul manuale.`;
+  msg.className='msg';msg.textContent=`Inseriti ${ks.length} valori nei campi: controllali e premi «Salva e seleziona».`;
+}
+async function analyzeHit(i){
+  const seq=lookup.seq,h=lookup.hits[i],msg=$('naLookMsg');if(!h)return;
+  lookup.hit=h;lookup.props=[];$('naProps').innerHTML='';msg.className='msg';msg.textContent='Leggo la pagina…';
+  try{const txt=await wikiText(h);if(seq!==lookup.seq)return;lookup.props=Core.extractLimits(txt);msg.textContent=txt?'':'La pagina non ha testo utilizzabile.';showProps();}
+  catch(e){if(seq!==lookup.seq)return;msg.className='msg err';msg.textContent='Lettura della pagina non riuscita ('+(e&&e.message||e)+').';}
+}
+async function lookupOnline(){
+  const msg=$('naLookMsg'),btn=$('naLook'),q=$('naName').value.trim();
+  msg.className='msg';
+  if(q.length<3){msg.className='msg err';msg.textContent='Scrivi prima il nome dell’assetto (almeno 3 caratteri).';return;}
+  const known=Core.findAsset(q,assets);
+  if(known&&known.via!=='sibling'){msg.textContent=`Già nel catalogo: «${known.asset.name}»${known.via==='alias'?' (nome alternativo)':''}. Selezionalo dal menu «Asset operativo».`;return;}
+  const seq=++lookup.seq;btn.disabled=true;msg.textContent='Cerco su Wikipedia…';$('naProps').innerHTML='';$('naHitsBox').style.display='none';lookup.hit=null;lookup.props=[];
+  try{
+    const res=await Promise.allSettled(Core.nameVariants(q).slice(0,3).flatMap(v=>[wikiSearch('en',v),wikiSearch('it',v)]));
+    if(seq!==lookup.seq)return;
+    if(res.every(r=>r.status==='rejected'))throw new Error('rete non raggiungibile');
+    const hits=[];for(const r of res)if(r.status==='fulfilled')for(const x of r.value)if(!hits.some(y=>y.lang===x.lang&&y.title===x.title))hits.push(x);
+    lookup.hits=hits;
+    if(!hits.length){msg.textContent=`Nessuna pagina trovata per «${q}». Prova un nome più semplice (per esempio «Puma 3 AE») o usa la ricerca web qui sotto.`;return;}
+    $('naHits').innerHTML=hits.map((x,i)=>`<option value="${i}">${esc(x.title)} (${esc(x.lang)})</option>`).join('');$('naHitsBox').style.display='block';
+    await analyzeHit(0);
+  }catch(e){if(seq===lookup.seq){msg.className='msg err';msg.textContent='Ricerca online non riuscita ('+(e&&e.message||e)+'): rete bloccata o non disponibile. Inserisci i limiti a mano o usa la ricerca web qui sotto.';}}
+  finally{btn.disabled=false;}
+}
+function addCustom(){
+  const msg=$('naMsg');const bad=t=>{msg.textContent=t;msg.className='msg err';return false;};
+  const name=$('naName').value.trim().slice(0,60);
+  if(!name)return bad('Scrivi il nome dell’assetto.');
+  if(assets.some(a=>a.name.toLowerCase()===name.toLowerCase()))return bad('Esiste già un assetto con questo nome.');
+  const dup=Core.findAsset(name,assets);
+  if(dup&&dup.via!=='sibling')return bad(`Esiste già come «${dup.asset.name}»${dup.via==='alias'?' (nome alternativo)':''}.`);
+  if(assets.filter(a=>a.custom).length>=MAX_CUSTOM)return bad(`Hai raggiunto il massimo di ${MAX_CUSTOM} assetti aggiunti: eliminane qualcuno.`);
+  const limits={};
+  for(const [k,l] of COLS){
+    const v=parseNum($('na_'+k).value);
+    if(Number.isNaN(v))return bad(`Valore non numerico in «${l}». Usa solo cifre, con il punto o la virgola per i decimali.`);
+    if(v===null)continue;
+    if(Math.abs(v)>1e6||(NON_NEG.has(k)&&v<0))return bad(`Valore non valido in «${l}».`);
+    limits[k]=v;
+  }
+  if(!Object.keys(limits).length)return bad('Inserisci almeno un limite.');
+  if(limits.tmin!=null&&limits.tmax!=null&&limits.tmin>=limits.tmax)return bad('La temperatura minima deve essere inferiore alla massima.');
+  const from=assets.find(x=>x.id===$('naFrom').value);
+  let note=$('naNote').value.trim();
+  if(!note&&from)note=`Limiti di partenza copiati da «${from.name}»; verificare sul manuale dell’asset.`;
+  const a=cleanCustom({cat:$('naCat').value,name,note,limits},false);
+  if(!a)return bad('Dati non validi.');
+  assets.push(a);state.assetId=a.id;
+  const ok=save();
+  afterAssetsChanged();resetAddForm();$('addForm').style.display='none';$('btnAddAsset').textContent='＋ Aggiungi assetto';
+  const m=$('msg');m.className='msg';m.textContent=ok?`Assetto «${a.name}» aggiunto e salvato su questo dispositivo.`:`Assetto «${a.name}» aggiunto, ma questo browser non permette di salvarlo: resta solo finché la pagina è aperta. Usa Esporta per conservarlo.`;
+  if(!ok)m.className='msg err';
+  return true;
+}
+function deleteCustom(id){
+  const a=assets.find(x=>x.id===id&&x.custom);if(!a)return;
+  assets=assets.filter(x=>x!==a);save();afterAssetsChanged();
+}
+function exportCustom(){
+  const c=assets.filter(a=>a.custom).map(a=>{const o=customOf(a);delete o.id;return o;});
+  $('exch').value=JSON.stringify({meteoOps:2,custom:c},null,1);
+  const m=$('exMsg');m.className='msg';
+  if(!c.length){m.textContent='Non hai ancora assetti aggiunti: il testo è vuoto.';return;}
+  $('exch').focus();$('exch').select();
+  try{navigator.clipboard.writeText($('exch').value).then(()=>{m.textContent='Testo copiato negli appunti: incollalo in una nota per conservarlo.';},()=>{m.textContent='Testo pronto: selezionalo e copialo.';});}catch(e){m.textContent='Testo pronto: selezionalo e copialo.';}
+}
+function importCustom(){
+  const m=$('exMsg');m.className='msg err';
+  let j;try{j=JSON.parse($('exch').value);}catch(e){m.textContent='Il testo non è un JSON valido: incolla esattamente il testo esportato.';return;}
+  const list=Array.isArray(j)?j:(j&&Array.isArray(j.custom)?j.custom:null);
+  if(!list){m.textContent='Formato non riconosciuto.';return;}
+  let ok=0,skip=0;
+  for(const c of list){
+    const a=cleanCustom(c,false);
+    const fd=a?Core.findAsset(a.name,assets):null;
+    if(!a||(fd&&fd.via!=='sibling')||assets.some(x=>x.name.toLowerCase()===a.name.toLowerCase())||assets.filter(x=>x.custom).length>=MAX_CUSTOM){skip++;continue;}
+    assets.push(a);ok++;
+  }
+  const saved=save();afterAssetsChanged();
+  m.className=saved?'msg':'msg err';
+  m.textContent=`Importati ${ok}, saltati ${skip} (nome già presente, dati non validi o limite di ${MAX_CUSTOM} raggiunto).${saved?'':' Attenzione: questo browser non permette di salvarli.'}`;
+}
+
+/* ---- rapporto PDF ---- */
+const PCOL={s:[[0.86,0.94,0.87],[1,0.94,0.76],[0.98,0.85,0.84]],ink:[[0.12,0.42,0.16],[0.48,0.32,0],[0.64,0.12,0.09]],cell:[[0.25,0.64,0.30],[0.91,0.73,0.14],[0.78,0.22,0.18]],none:[0.67,0.71,0.75],grey:[0.4,0.4,0.4]};
+const STXT=['GO','MARGINALE','NO GO'];
+function buildReport(){
+  const L=state.last,d=state.data;if(!L||!d)throw new Error('nessuna analisi disponibile');
+  const {a,w,ev,pr,fin}=L,det=d.det;
+  const doc=Pdf.Doc({title:`Meteo Ops – ${a.name}`,footer:'Supporto decisionale: non sostituisce il servizio meteorologico ufficiale · Dati: Open-Meteo (modello numerico)',pageLabel:(i,n)=>`pag. ${i}/${n}`});
+  doc.text('Meteo Ops – impatto del meteo sulle operazioni',{size:15,bold:true,after:2});
+  doc.text(`Generato il ${fmtZ(Math.floor(Date.now()/1000))} · dati scaricati ${fmtZ(d.fetchedAt)}`,{size:8,color:PCOL.grey,after:6});
+  doc.text(`Asset: ${a.name} (${Core.CAT_LABEL[a.cat]})`,{size:10,bold:true});
+  doc.text(`Luogo: ${d.loc.name} · coordinate interrogate ${d.qlat}, ${d.qlon}${settings.prec!=='0'?' (arrotondate)':''}`,{size:9});
+  doc.text(`Finestra: ${fmtZ(w.t0)} → ${fmtZ(w.t0+w.dur*3600)} (${w.dur} h) · ensemble: ${d.ensInfo}`,{size:9,after:6});
+  const lines=[];
+  if(ev.status!==null)lines.push(`Previsione principale: ${SL[ev.status]}`);
+  if(pr&&pr.n>=10){const lx=Core.lexicon(pr.pRed);lines.push(`Probabilità di superare almeno un limite nella finestra: ${Math.round(pr.pRed*100)}% – ${lx.label} (${lx.min}–${lx.max}%); almeno marginale: ${Math.round(pr.pYellowPlus*100)}%`);}
+  else lines.push('Probabilità non calcolata (ensemble non disponibile o con pochi membri validi).');
+  if(fin!==null&&ev.status!==null&&fin>ev.status&&pr&&pr.n>=10)lines.push(whyText(fin,ev));
+  for(const x of ensDrivers(pr,ev))lines.push('Ensemble – '+driverText(x));
+  const k=fin===null?null:fin;
+  doc.callout({title:k===null?'Dati insufficienti':SL[k],fill:k===null?[0.89,0.91,0.93]:PCOL.s[k],stroke:k===null?PCOL.none:PCOL.ink[k],color:k===null?[0.29,0.34,0.39]:PCOL.ink[k],lines});
+  // fattori
+  const rows=ev.factors.filter(f=>f.worst>0),shown=rows.length?rows:ev.factors.slice(0,3);
+  doc.heading(rows.length?'Fattori limitanti':'Parametri più vicini al limite');
+  if(!shown.length)doc.text('Nessun parametro valutabile: dati meteo assenti per la finestra.',{size:9});
+  else doc.table([{t:'Parametro',w:108},{t:'Valore estremo',w:90},{t:'Limite',w:98},{t:'Quando',w:64},{t:'Ore ≥ giallo/rosso',w:90},{t:'P(superam.)',w:65,a:'r'}],
+    shown.map(f=>{const t=Core.tier(a,f.id),p=pr&&pr.n>=10?(pr.pById[f.id]||0):null;
+      return [f.label,{s:fmtVal(f,f.ext),bg:PCOL.s[f.worst],b:true},`${fmtLim(f)} [${t==='D'?'‡':t||''}]`,fmtZ(f.tExt),`${f.n1} / ${f.n2} su ${ev.perHour.length}`,p===null?'–':Math.round(p*100)+'%'];}));
+  if(d.det.elevation!=null&&d.loc.elev!=null&&Math.abs(d.det.elevation-d.loc.elev)>150)doc.text(`Attenzione: quota del punto di previsione (${Math.round(d.det.elevation)} m) diversa dalla quota della località (${Math.round(d.loc.elev)} m): in terreno complesso i valori possono differire dalle condizioni locali.`,{size:8,color:PCOL.ink[1],after:4});
+  // limiti dell'asset
+  doc.heading(`Limiti dell’asset: ${a.name}`);
+  const lr=COLS.filter(([c])=>a[c]!=null).map(([c,l])=>{const t=Core.tier(a,c);return [l,String(a[c]),`${t==='D'?'‡':t} – ${TIER_TXT[t]||''}`];});
+  doc.table([{t:'Parametro',w:170},{t:'Limite',w:80,a:'r'},{t:'Affidabilità del dato',w:265}],lr,{size:8,after:2});
+  if(a.note)doc.text(a.note,{size:7.5,color:PCOL.grey,after:2});
+  for(const r of (a.src||[])){const R=Core.REFS[r];if(R)doc.text(`[${R.t}] ${R.label} – ${R.url}`,{size:7,color:PCOL.grey});}
+  if(a.custom)doc.text('Assetto aggiunto dall’utente: i limiti non sono stati verificati dall’app.',{size:8,color:PCOL.ink[1],after:2});
+  const unv=Core.LIMIT_FIELDS.filter(c=>Core.tier(a,c)==='D');
+  if(unv.length)doc.text(`Attenzione: ${unv.length} limiti non sono verificati su fonti del costruttore (‡).`,{size:8,color:PCOL.ink[1],after:2});
+  // finestre
+  doc.heading('Finestre operative');
+  {const {t,s}=statusSeries(a,w),minLen=Math.max(1,w.dur+1);
+   const g=Core.findWindows(s,t,minLen,0),ok=Core.findWindows(s,t,minLen,1);
+   const li=l=>l.length?l.slice(0,6).map(x=>`   ${fmtZ(x.t0)} → ${fmtZ(x.t1)} · ${x.len-1} h di finestra utile`).join('\n'):'   Nessuna.';
+   doc.text(`Finestre interamente VERDI (durata ≥ ${w.dur} h) nelle prossime ${w.hor} h:\n${li(g)}`,{size:8.5,after:3});
+   doc.text(`Finestre VERDI o GIALLE (nessun NO GO):\n${li(ok)}`,{size:8.5,after:2});
+   doc.text('Calcolate sulla previsione principale (senza ensemble).',{size:7.5,color:PCOL.grey});}
+  // matrice
+  doc.heading('Matrice asset × ore (previsione principale)');
+  {const N=w.hor+1,LW=150,cw=Math.min(9,(doc.usable-LW)/N),rh=7.5;let c0='',nc=0;for(const x of assets)if(x.cat!==c0){c0=x.cat;nc++;}
+   doc.custom(14+assets.length*rh+nc*10+4,g=>{
+     for(let q=0;q<N;q++){const tt=w.t0+q*3600,hr=+hhZ(tt);if(hr%6===0)g.text(Pdf.M+LW+q*cw,g.top+8,hr===0?fmtZ(tt).slice(0,5):hhZ(tt),5.5,false,PCOL.grey);}
+     let yy=g.top+12;const top0=yy;c0='';
+     for(const x of assets){
+       if(x.cat!==c0){c0=x.cat;g.text(Pdf.M,yy+7,Core.CAT_LABEL[c0],7,true,PCOL.grey);yy+=10;}
+       g.text(Pdf.M,yy+6,Pdf.fit(x.name,6.5,x.id===a.id,LW-6),6.5,x.id===a.id);
+       for(let q=0;q<N;q++){const tt=w.t0+q*3600,i=det.index.get(tt),st=i===undefined?null:Core.evalHour(x,det.hours[i]).status;g.rect(Pdf.M+LW+q*cw,yy,cw-0.6,rh-0.8,st===null?PCOL.none:PCOL.cell[st]);}
+       yy+=rh;}
+     g.rect(Pdf.M+LW-0.3,top0-1,(w.dur+1)*cw,yy-top0+1,null,[0,0,0],1);
+   });}
+  doc.text('Verde = GO · giallo = marginale · rosso = NO GO · grigio = dati assenti. Il riquadro nero è la finestra della missione.',{size:7.5,color:PCOL.grey,after:2});
+  // tabella oraria
+  doc.heading(`Dati meteo orari nella finestra – ${a.name}`);
+  const hr=[];
+  for(let i=w.i0;i<=w.i1;i++){
+    const x=det.hours[i],e=ev.perHour[i-w.i0],ce=Core.ceilEst(x);
+    hr.push([fmtZ(x.t),x.temp==null?'–':x.temp.toFixed(1),`${wind(x.wind)} ${card(x.dir)}`,wind(x.gust),x.pr==null?'–':x.pr.toFixed(1),x.p24==null?'–':String(x.p24),x.vis==null?'–':(x.vis/1000).toFixed(1),ce==null?'–':(ce===Infinity?'libera':String(Math.round(ce))),wmo(x.code),e.status===null?{s:'n.d.',bg:[0.89,0.91,0.93]}:{s:STXT[e.status],bg:PCOL.s[e.status],b:true}]);
+  }
+  doc.table([{t:'Ora Z',w:50},{t:'T °C',w:28,a:'r'},{t:'Vento',w:84},{t:'Raffica',w:58},{t:'Piogg. mm/h',w:52,a:'r'},{t:'24 h mm',w:40,a:'r'},{t:'Vis. km',w:34,a:'r'},{t:'Base nubi m',w:52,a:'r'},{t:'Tempo',w:60},{t:'Stato',w:57}],hr,{size:7});
+  doc.heading('Metodo e avvertenze');
+  doc.text('Valutazione oraria: ROSSO se il limite è superato; GIALLO se il valore è entro il 25% del limite (50% per la pioggia della manovra terrestre); VERDE negli altri casi. L’esito finale combina la previsione principale con la probabilità calcolata sui membri dell’ensemble. I dati sono previsioni di modello, non osservazioni: non sostituiscono il servizio meteorologico ufficiale né il giudizio dell’operatore. Località e coordinate sono state inviate a Open-Meteo (coordinate arrotondate a 0,1° salvo diversa impostazione). Livelli di affidabilità dei limiti: A costruttore o documento ufficiale · B stampa tecnica o aggregatore · C indicazione indiretta · ‡ non verificato · U impostato dall’utente.',{size:8});
+  return doc;
+}
+let pdfUrl=null;
+async function savePdf(){
+  const m=$('copyMsg'),lk=$('pdfLink');lk.textContent='';
+  if(!state.last){m.className='msg err';m.textContent='Premi «Analizza» prima di creare il PDF.';return;}
+  let bytes;
+  try{bytes=buildReport().build();}catch(e){m.className='msg err';m.textContent='Creazione del PDF non riuscita: '+(e&&e.message||e);return;}
+  const stamp=fmtZ(state.data.fetchedAt).replace(/[^0-9]/g,'');
+  const name=`MeteoOps_${state.last.a.name.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30)}_${stamp}.pdf`;
+  const blob=new Blob([bytes],{type:'application/pdf'});
+  if(pdfUrl)try{URL.revokeObjectURL(pdfUrl);}catch(e){}
+  pdfUrl=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=pdfUrl;a.download=name;a.target='_blank';a.rel='noopener';a.textContent=`Apri o scarica ${name} (${Math.round(bytes.length/1024)} kB)`;lk.appendChild(a);
+  m.className='msg';
+  try{const f=new File([blob],name,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});m.textContent='PDF pronto: nel foglio di condivisione scegli «Salva su File».';return;}
+  }catch(e){if(e&&e.name==='AbortError'){m.textContent='Condivisione annullata. Il PDF è pronto: usa il collegamento qui sotto.';return;}}
+  try{const b=document.createElement('a');b.href=pdfUrl;b.download=name;document.body.appendChild(b);b.click();b.remove();m.textContent='PDF creato. Se il download non parte, tocca il collegamento qui sotto.';}
+  catch(e){m.textContent='PDF creato: tocca il collegamento qui sotto.';}
+}
+
+/* ---- sintesi ---- */
+function summary(){
+  const L=state.last,d=state.data;if(!L||!d)return '';
+  const {a,w,ev,pr,fin}=L;
+  const out=[`VALUTAZIONE METEO – ${a.name}`,`Luogo: ${d.loc.name} (${d.qlat}, ${d.qlon}${settings.prec!=='0'?', coordinate arrotondate':''})`,`Finestra: ${fmtZ(w.t0)} → ${fmtZ(w.t0+w.dur*3600)} (${w.dur} h)`,
+    `Esito: ${fin===null?'dati insufficienti':SL[fin]}`];
+  if(pr&&pr.n>=10){const lx=Core.lexicon(pr.pRed);out.push(`Probabilità di superamento dei limiti: ${Math.round(pr.pRed*100)}% – ${lx.label} (ensemble: ${d.ensInfo})`);}
+  else out.push('Probabilità di superamento dei limiti: non calcolata');
+  if(fin!==null&&ev.status!==null&&fin>ev.status&&pr&&pr.n>=10)out.push(whyText(fin,ev));
+  const drs=ensDrivers(pr,ev);if(drs.length){out.push('Parametri che pesano sull’ensemble:');drs.forEach(x=>out.push('- '+driverText(x)));}
+  const f=ev.factors.filter(x=>x.worst>0);
+  out.push(f.length?'Fattori limitanti:':'Nessun parametro oltre i limiti nella previsione principale.');
+  f.forEach(x=>{const t=Core.tier(a,x.id);out.push(`- ${x.label}: ${fmtVal(x,x.ext)} (limite ${fmtLim(x)}${t==='D'?', non verificato':t==='U'?', impostato dall\'utente':t==='C'?', indicazione indiretta':''}) alle ${fmtZ(x.tExt)} – ${SL[x.worst]}`);});
+  const unv=['wind','gust','rain','vis','ceil','tmin','tmax','da','p24','soil'].filter(k=>Core.tier(a,k)==='D');
+  if(unv.length)out.push(`Attenzione: ${unv.length} limiti di ${a.name} non sono verificati su fonti del costruttore (vedi tabella dei limiti).`);
+  if(a.custom)out.push(`Attenzione: ${a.name} è un assetto aggiunto dall'utente; i suoi limiti non sono stati verificati dall'app.`);
+  out.push(`Fonte: Open-Meteo, modello numerico; scaricato ${fmtZ(d.fetchedAt)}. Supporto decisionale: non sostituisce il servizio meteorologico ufficiale.`);
+  return out.join('\n');
+}
+async function copy(){
+  const txt=summary(),m=$('copyMsg');
+  try{await navigator.clipboard.writeText(txt);m.textContent='Sintesi copiata negli appunti.';}
+  catch(e){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');m.textContent='Sintesi copiata negli appunti.';}catch(x){m.textContent='Copia non riuscita: seleziona e copia manualmente.';}ta.remove();}
+}
+
+/* ---- metodo ---- */
+$('method').innerHTML=`<ol>
+<li><b>Dati</b>: previsione oraria di un modello numerico (Open-Meteo) per il punto scelto: vento medio e raffica a 10 m, precipitazione, visibilità, temperatura, punto di rugiada, pressione, nuvolosità bassa, codice meteo (temporali, precipitazioni che gelano). Sono previsioni di modello, non osservazioni: non sostituiscono METAR/TAF né il servizio meteorologico militare.</li>
+<li><b>Valutazione oraria</b>: ogni parametro è confrontato con il limite dell'asset. <b>ROSSO</b> se il limite è superato; <b>GIALLO</b> se il valore è entro il 25% del limite (50% per la pioggia della manovra terrestre, come nell'app originale); <b>VERDE</b> negli altri casi. L'esito della finestra è il peggiore delle ore comprese (inizio e fine inclusi).</li>
+<li><b>Probabilità</b>: la stessa valutazione è ripetuta su ciascun membro dell'ensemble (previsioni perturbate). La probabilità è la quota di membri che supera almeno un limite nella finestra, non una fascia fissa. Le fasce lessicali “Unlikely 15–29%”, “Likely 55–69%”, “Very Likely 70–85%” sono quelle dell'app originale; le altre sono un'estensione da confermare con la vostra scala.</li>
+<li><b>Esito finale</b>: ROSSO se la previsione principale è rossa o P(superamento) ≥ 50%; GIALLO se è gialla, oppure P(superamento) ≥ 20%, oppure P(almeno marginale) ≥ 50%; altrimenti VERDE.</li>
+<li><b>Parametri aggiunti</b> rispetto all'app originale: raffiche, visibilità, base nubi stimata, temporali, precipitazioni che gelano, brinamento possibile, pioggia cumulata 24 h e umidità del suolo (manovra terrestre), quota densità. I relativi limiti sono generici e non validati (‡).</li>
+<li><b>Limiti degli asset</b>: ricercati su schede dei costruttori, manuali ufficiali e stampa tecnica (livelli A, B, C nella tabella dei limiti, con link). Dove non esiste un dato pubblico il valore resta quello dell'app originale o generico e porta il marcatore ‡. Rispetto all'app originale sono stati ridotti i limiti di Bramor C4EYE (43 km/h), Strix-C (25 km/h), ScanEagle (55 km/h) e CH-47 (83 km/h) e l'aviolancio di materiale è stato diviso in tre casi. I limiti dei costruttori sono valori di progetto o di certificazione: la decisione operativa spetta a chi ha il manuale e la responsabilità dell'impiego.</li>
+<li><b>Catalogo</b>: i mezzi del catalogo sono ricercati con un processo fisso: varianti del nome (grafia, trattino, spazio, marchio, nome precedente) e velivoli fratelli da non confondere; costruttore; scheda tecnica e comunicati del costruttore; pagine di settore solo per confermare. Ogni limite riporta fonte e livello: A pubblicato dal costruttore, C condizione dimostrata o fonte indiretta, D generico. Dove il costruttore non pubblica un dato, il campo resta generico o vuoto.</li>
+  <li><b>OPSEC</b>: località e coordinate sono inviate a server esterni (Open-Meteo, GeoNames). Per impostazione predefinita le coordinate sono arrotondate a 0,1°; non inserire posizioni sensibili se la rete o la normativa non lo consentono.</li>
+</ol>`;
+
+/* ---- init ---- */
+function buildAssetSelect(){
+  const sel=$('asset');sel.innerHTML='';let cat='',g=null;
+  for(const a of assets){if(a.cat!==cat){cat=a.cat;g=document.createElement('optgroup');g.label=Core.CAT_LABEL[cat];sel.appendChild(g);}const o=document.createElement('option');o.value=a.id;o.textContent=a.name+(a.custom?' (tuo)':'');g.appendChild(o);}
+  sel.value=state.assetId;
+}
+/* ogni blocco è isolato: se uno fallisce, il menu e i pulsanti restano comunque funzionanti e l'errore compare nell'avviso in alto */
+const safe=(name,fn)=>{try{fn();}catch(e){if(window.__fail)window.__fail(name+': '+(e&&e.message||e));}};
+safe('caricamento',load);
+safe('menu asset',buildAssetSelect);
+safe('tabella limiti',renderLimits);
+safe('form assetto',buildAddForm);
+$('start').value=toInput(nextHourUTC());
+$('prec').value=settings.prec;$('ensModel').value=settings.ensModel;$('ensCustom').value=settings.ensCustom||'';$('ensCustom').style.display=settings.ensModel==='custom'?'block':'none';
+$('btnRun').addEventListener('click',run);
+$('loc').addEventListener('keydown',e=>{if(e.key==='Enter')run();});
+$('btnNow').addEventListener('click',()=>{$('start').value=toInput(nextHourUTC());render();});
+$('asset').addEventListener('change',()=>{state.assetId=$('asset').value;save();render();});
+$('btnAddAsset').addEventListener('click',()=>{const f=$('addForm'),open=f.style.display==='none';f.style.display=open?'block':'none';$('btnAddAsset').textContent=open?'Chiudi il modulo':'＋ Aggiungi assetto';if(open){fillFromSelect();$('naName').focus();}});
+$('naCancel').addEventListener('click',()=>{resetAddForm();$('addForm').style.display='none';$('btnAddAsset').textContent='＋ Aggiungi assetto';});
+$('naSave').addEventListener('click',addCustom);
+$('naFrom').addEventListener('change',applyTemplate);
+$('naLook').addEventListener('click',lookupOnline);
+$('naHits').addEventListener('change',()=>{lookup.seq++;analyzeHit(+$('naHits').value);});
+$('naName').addEventListener('input',updateWebLink);
+$('btnExp').addEventListener('click',exportCustom);
+$('btnImp').addEventListener('click',importCustom);
+$('dur').addEventListener('change',render);$('start').addEventListener('change',render);
+$('hor').addEventListener('change',()=>{render();if(state.data&&windowIdx()&&windowIdx().end>state.data.det.hours[state.data.det.hours.length-1].t)$('msg').textContent='Orizzonte oltre i dati scaricati: premi “Analizza”.';});
+$('geoList').addEventListener('change',()=>{state.geoSel=+$('geoList').value;run();});
+$('prec').addEventListener('change',()=>{settings.prec=$('prec').value;save();});
+$('ensModel').addEventListener('change',()=>{settings.ensModel=$('ensModel').value;$('ensCustom').style.display=settings.ensModel==='custom'?'block':'none';save();});
+$('ensCustom').addEventListener('change',()=>{settings.ensCustom=$('ensCustom').value;save();});
+$('btnCopy').addEventListener('click',copy);
+$('btnPrint').addEventListener('click',()=>window.print());
+$('btnPdf').addEventListener('click',savePdf);
+$('btnReset').addEventListener('click',()=>{const keep=assets.filter(a=>a.custom);assets=JSON.parse(JSON.stringify(DEFAULTS)).concat(keep);save();afterAssetsChanged();});
+window.__meteoOps={state:()=>state,render,summary,assets:()=>assets};
+if(!window.__jsErr)$('jsBanner').style.display='none';   // l'avviso resta visibile solo se il programma non è partito o ha avuto errori
+})();
+</script>
+</body>
+</html>
